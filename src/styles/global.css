@@ -51,8 +51,8 @@ h1, h2, h3 { text-wrap: balance; }
 .btn:hover { transform: translateY(-1px); border-color: var(--gold); }
 .btn:active { transform: none; }
 .btn svg { width: 18px; height: 18px; flex: none; }
-.btn.gold { background: var(--gold); border-color: var(--gold); color: var(--navy); box-shadow: 0 6px 20px -8px hsl(318 78% 78% / .7); }
-.btn.gold:hover { background: hsl(318 85% 85%); }
+.btn.gold { background: var(--lime); border-color: var(--lime); color: var(--navy); box-shadow: 0 6px 20px -8px hsl(85 55% 62% / .7); }
+.btn.gold:hover { background: hsl(85 62% 70%); border-color: hsl(85 62% 70%); }
 .btn.ghost { background: transparent; color: var(--hero-fg); border-color: hsl(18 18% 42% / .7); }
 .btn.ghost:hover { border-color: var(--hero-acc); color: var(--hero-acc); }
 .btn.sm { min-height: 38px; padding: 0 16px; font-size: 15px; }
@@ -92,7 +92,7 @@ h1, h2, h3 { text-wrap: balance; }
 }
 
 /* Marquee */
-.marquee { background: var(--lime); color: var(--navy); overflow: hidden; border-block: 1px solid var(--lime-d); }
+.marquee { background: var(--gold); color: var(--navy); overflow: hidden; border-block: 1px solid hsl(318 55% 66%); }
 .marquee div { display: flex; gap: 40px; width: max-content; padding: 12px 0; font: 700 18px/1 var(--sans); letter-spacing: .02em; animation: marq 40s linear infinite; }
 .marquee span::after { content: "✦"; margin-left: 40px; }
 @keyframes marq { to { transform: translateX(-50%); } }
