@@ -153,11 +153,12 @@ function appendRow_(ev, fields) {
   sh.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold');
   sh.setFrozenRows(1);
 
-  const row = header.map((h) => {
-    if (h === 'Registered at') return new Date();
-    if (h === 'Event') return ev.summary || '';
-    if (h === 'Event date') return ev.start.dateTime || ev.start.date;
-    if (h === 'Event ID') return ev.id;
+  // первые 4 колонки всегда служебные, по позиции (даже если их переименовать в таблице)
+  const row = header.map((h, i) => {
+    if (i === 0) return new Date();
+    if (i === 1) return ev.summary || '';
+    if (i === 2) return ev.start.dateTime || ev.start.date;
+    if (i === 3) return ev.id;
     const v = fields[h] || '';
     return /^[=+\-@]/.test(v) ? "'" + v : v; // защита от формул в таблице
   });
