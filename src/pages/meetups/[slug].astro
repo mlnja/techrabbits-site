@@ -1,0 +1,83 @@
+---
+import { getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Gallery from '../../components/Gallery.astro';
+import Icon from '../../components/Icon.astro';
+import { SITE } from '../../config';
+import { meetupsSorted, photosFor, fmtDate } from '../../lib/meetups';
+
+export async function getStaticPaths() {
+  const list = await meetupsSorted();
+  return list.map((m) => ({ params: { slug: m.id }, props: { m } }));
+}
+const { m } = Astro.props;
+const { Content } = await render(m);
+const photos = photosFor(m.id);
+const coverSrc = m.data.cover ?? photos[0];
+const og = coverSrc ? (await getImage({ src: coverSrc, width: 1200, format: 'jpg' })).src : undefined;
+const d = m.data;
+---
+<Base title={d.title} description={d.summary} image={og}>
+  <section class="page-head">
+    <div class="wrap">
+      <div class="crumbs"><a href="/meetups/">← Все митапы</a></div>
+      <h1>{d.title}</h1>
+      {d.summary && <p class="lead">{d.summary}</p>}
+      <div class="meta">
+        <span><b>{fmtDate(d.date)}</b></span>
+        <span>{d.city}{d.venue && `, ${d.venue}`}</span>
+        {d.attendees && <span><b>{d.attendees}</b> участников</span>}
+        {photos.length > 0 && <span><b>{photos.length}</b> фото</span>}
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="meetup">
+      <div class="prose"><Content /></div>
+      {d.talks.length > 0 && (
+        <aside>
+          <h2>Доклады</h2>
+          <ul class="talks">
+            {d.talks.map((t) => (
+              <li>
+                <b>{t.title}</b>
+                <span>{t.speaker}{t.role && `, ${t.role}`}</span>
+                {(t.slides || t.video) && (
+                  <div class="links">
+                    {t.slides && <a href={t.slides} target="_blank" rel="noopener">Слайды</a>}
+                    {t.video && <a href={t.video} target="_blank" rel="noopener">Видео</a>}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
+    </div>
+
+    {photos.length > 0 && (
+      <section class="block" style="padding-top:24px">
+        <div class="sec-head">
+          <div><p class="eyebrow">Фото</p><h2>Как это было</h2></div>
+          {d.album && <a class="link-more" href={d.album} target="_blank" rel="noopener">Весь альбом →</a>}
+        </div>
+        <Gallery photos={photos} title={d.title} />
+      </section>
+    )}
+
+    <section class="block" style="padding-top:0">
+      <div class="promo" style="grid-template-columns:1fr">
+        <div>
+          <h2>Не пропусти <em>следующий</em></h2>
+          <p>Анонсы, регистрация и запись докладов.</p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <a class="btn gold" href="/#upcoming"><Icon name="cal" />Ближайшие митапы</a>
+            <a class="btn ghost" href={SITE.telegram} target="_blank" rel="noopener"><Icon name="tg" />Telegram</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</Base>

@@ -1,0 +1,40 @@
+---
+import { Image, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+interface Props { photos: ImageMetadata[]; title: string }
+const { photos, title } = Astro.props;
+const big = await Promise.all(photos.map((p) => getImage({ src: p, width: Math.min(p.width, 1800), format: 'webp' })));
+---
+<div class="gallery" data-gallery>
+  {photos.map((p, i) => (
+    <button type="button" data-full={big[i].src} aria-label={`Фото ${i + 1}`}>
+      <Image src={p} alt={`${title}, фото ${i + 1}`} widths={[300, 500]} sizes="(max-width: 600px) 50vw, 260px" loading={i < 6 ? 'eager' : 'lazy'} />
+    </button>
+  ))}
+</div>
+<dialog class="lb" data-lb>
+  <img alt="" />
+  <button class="x" type="button" data-x aria-label="Закрыть">✕</button>
+  <button class="prev" type="button" data-prev aria-label="Назад">‹</button>
+  <button class="next" type="button" data-next aria-label="Вперёд">›</button>
+  <div class="count"></div>
+</dialog>
+<script>
+  const g = document.querySelector<HTMLElement>('[data-gallery]');
+  const lb = document.querySelector<HTMLDialogElement>('[data-lb]');
+  if (g && lb) {
+    const items = [...g.querySelectorAll<HTMLButtonElement>('button')].map((b) => b.dataset.full!);
+    const img = lb.querySelector('img')!, count = lb.querySelector('.count')!;
+    let i = 0;
+    const show = (n: number) => { i = (n + items.length) % items.length; img.src = items[i]; count.textContent = `${i + 1} / ${items.length}`; };
+    g.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; show([...g.children].indexOf(b)); lb.showModal(); });
+    lb.querySelector('[data-x]')!.addEventListener('click', () => lb.close());
+    lb.querySelector('[data-prev]')!.addEventListener('click', () => show(i - 1));
+    lb.querySelector('[data-next]')!.addEventListener('click', () => show(i + 1));
+    lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
+    document.addEventListener('keydown', (e) => { if (!lb.open) return; if (e.key === 'ArrowLeft') show(i - 1); if (e.key === 'ArrowRight') show(i + 1); });
+    let x0 = 0;
+    lb.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1)); });
+  }
+</script>

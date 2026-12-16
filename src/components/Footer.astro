@@ -1,0 +1,14 @@
+---
+import { SITE } from '../config';
+---
+<footer class="site">
+  <div class="wrap">
+    <div>© {new Date().getFullYear()} TechRabbits. Русскоязычный хай-тек Израиля.</div>
+    <nav>
+      <a href="/meetups/">Все митапы</a>
+      <a href={SITE.builder}>Собери кролика</a>
+      <a href={SITE.telegram} target="_blank" rel="noopener">Telegram</a>
+      <a href={SITE.contact} target="_blank" rel="noopener">Связаться</a>
+    </nav>
+  </div>
+</footer>

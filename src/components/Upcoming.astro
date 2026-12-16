@@ -1,0 +1,191 @@
+---
+import { SITE, RSVP_FIELDS } from '../config';
+const calSub = SITE.calendarId
+  ? `https://calendar.google.com/calendar/u/0?cid=${Buffer.from(SITE.calendarId).toString('base64').replace(/=+$/, '')}`
+  : '';
+---
+<div class="events" id="events" aria-live="polite">
+  <div class="events-loading">Загружаем расписание…</div>
+</div>
+{calSub && (
+  <p class="subscribe">Не хочешь пропускать? <a href={calSub} target="_blank" rel="noopener">Подпишись на календарь митапов</a>, и новые встречи сами появятся у тебя в Google Календаре.</p>
+)}
+
+<dialog class="rsvp" id="rsvp">
+  <div class="rsvp-head">
+    <p class="eyebrow">Регистрация</p>
+    <h2 id="rsvp-title"></h2>
+    <p id="rsvp-when"></p>
+    <button class="close" type="button" data-close aria-label="Закрыть">✕</button>
+  </div>
+  <form id="rsvp-form" novalidate>
+    {RSVP_FIELDS.map((f) => (
+      f.type === 'checkbox' ? (
+        <div class="field check">
+          <input type="checkbox" id={`f-${f.key}`} name={f.key} />
+          <label for={`f-${f.key}`}>{f.label}</label>
+        </div>
+      ) : (
+        <div class="field">
+          <label for={`f-${f.key}`}>{f.label}{f.required && <i> *</i>}</label>
+          {f.type === 'select' ? (
+            <select id={`f-${f.key}`} name={f.key} required={f.required}>
+              <option value="">Выбери</option>
+              {f.options?.map((o) => <option>{o}</option>)}
+            </select>
+          ) : f.type === 'textarea' ? (
+            <textarea id={`f-${f.key}`} name={f.key} required={f.required} placeholder={f.placeholder} maxlength="1000"></textarea>
+          ) : (
+            <input id={`f-${f.key}`} name={f.key} type={f.type} required={f.required} placeholder={f.placeholder} maxlength="200"
+              autocomplete={f.type === 'email' ? 'email' : f.key === 'name' ? 'name' : 'off'} />
+          )}
+        </div>
+      )
+    ))}
+    <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    <p class="err" id="rsvp-err" role="alert"></p>
+    <button class="btn gold" type="submit" id="rsvp-submit">Зарегистрироваться</button>
+    <p class="fine">Мы добавим тебя гостем в событие Google Календаря, приглашение придёт на email. Данные видят только организаторы.</p>
+  </form>
+  <div class="rsvp-done" id="rsvp-done" hidden>
+    <img src="/rabbits/hero.svg" alt="" />
+    <h3>Ты в списке!</h3>
+    <p id="rsvp-done-text">Приглашение уже летит на почту. До встречи!</p>
+    <div class="row">
+      <a class="btn gold" id="rsvp-gcal" target="_blank" rel="noopener">Добавить в Google Календарь</a>
+      <button class="btn" type="button" data-close>Закрыть</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { SITE, RSVP_FIELDS } from '../config';
+  import { DEMO_EVENTS } from '../data/demo-events';
+
+  type Ev = { id: string; title: string; start: string; end: string; location?: string; description?: string; going?: number; capacity?: number };
+
+  const TZ = 'Asia/Jerusalem';
+  const $ = (id: string) => document.getElementById(id)!;
+  const esc = (s = '') => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const day = (d: Date) => new Intl.DateTimeFormat('ru-RU', { day: 'numeric', timeZone: TZ }).format(d);
+  const mon = (d: Date) => new Intl.DateTimeFormat('ru-RU', { month: 'short', timeZone: TZ }).format(d).replace('.', '');
+  const full = (d: Date) => new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(d);
+  const time = (d: Date) => new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(d);
+  const gstamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const gcal = (e: Ev) =>
+    'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+    `&text=${encodeURIComponent(e.title)}&dates=${gstamp(e.start)}/${gstamp(e.end)}` +
+    `&details=${encodeURIComponent((e.description || '') + '\n\n' + location.origin)}` +
+    `&location=${encodeURIComponent(e.location || '')}&ctz=${TZ}`;
+  const ico = {
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  };
+
+  const demo = !SITE.appsScriptUrl;
+  let events: Ev[] = [];
+  let current: Ev | null = null;
+
+  async function load() {
+    const box = $('events');
+    try {
+      if (demo) events = DEMO_EVENTS;
+      else {
+        const r = await fetch(`${SITE.appsScriptUrl}?action=events`);
+        const j = await r.json();
+        events = j.events || [];
+      }
+    } catch {
+      box.innerHTML = `<div class="events-empty">Не получилось загрузить расписание. Свежие анонсы всегда есть в <a href="${SITE.telegram}">Telegram</a>.</div>`;
+      return;
+    }
+    if (!events.length) {
+      box.innerHTML = `<div class="events-empty"><img src="/rabbits/hero.svg" alt=""><b>Следующий митап уже готовим.</b><br>Анонс первым делом появится в <a href="${SITE.telegram}">Telegram</a>.</div>`;
+      return;
+    }
+    box.innerHTML = events.map((e) => {
+      const s = new Date(e.start), en = new Date(e.end);
+      const isFull = !!e.capacity && (e.going || 0) >= e.capacity;
+      const pct = e.capacity ? Math.min(100, Math.round(((e.going || 0) / e.capacity) * 100)) : 0;
+      return `<article class="event${isFull ? ' full' : ''}">
+        <div class="date"><b>${day(s)}</b><span>${mon(s)}</span></div>
+        <div>
+          <h3>${esc(e.title)}</h3>
+          <div class="meta"><span>${ico.clock}${full(s)}, ${time(s)}–${time(en)}</span>${e.location ? `<span>${ico.pin}${esc(e.location)}</span>` : ''}</div>
+          ${e.description ? `<p class="desc">${esc(e.description)}</p>` : ''}
+        </div>
+        <div class="acts">
+          <button class="btn gold" type="button" data-rsvp="${esc(e.id)}" ${isFull ? 'disabled' : ''}>${isFull ? 'Мест нет' : 'Пойду!'}</button>
+          <a class="btn sm" href="${gcal(e)}" target="_blank" rel="noopener">В календарь</a>
+          ${e.capacity ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="going">${e.going || 0} из ${e.capacity} мест</div>` : e.going ? `<div class="going">Идут ${e.going}</div>` : ''}
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  const dlg = $('rsvp') as HTMLDialogElement;
+  const form = $('rsvp-form') as HTMLFormElement;
+
+  document.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement;
+    const b = t.closest<HTMLElement>('[data-rsvp]');
+    if (b) {
+      current = events.find((e) => e.id === b.dataset.rsvp) || null;
+      if (!current) return;
+      const s = new Date(current.start);
+      $('rsvp-title').textContent = current.title;
+      $('rsvp-when').textContent = `${full(s)}, ${time(s)}${current.location ? ' · ' + current.location : ''}`;
+      form.hidden = false; $('rsvp-done').hidden = true; $('rsvp-err').textContent = '';
+      try { const saved = JSON.parse(localStorage.getItem('tr-rsvp') || '{}'); for (const [k, v] of Object.entries(saved)) { const el = form.elements.namedItem(k) as HTMLInputElement | null; if (el && el.type !== 'checkbox') el.value = String(v); } } catch {}
+      dlg.showModal();
+    }
+    if (t.closest('[data-close]')) dlg.close();
+  });
+  dlg.addEventListener('click', (ev) => { if (ev.target === dlg) dlg.close(); });
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (!current) return;
+    const err = $('rsvp-err');
+    if (!form.checkValidity()) {
+      const bad = form.querySelector<HTMLInputElement>(':invalid');
+      err.textContent = bad?.type === 'email' && bad.value ? 'Проверь email.' : 'Заполни обязательные поля.';
+      bad?.focus();
+      return;
+    }
+    const fields: Record<string, string> = {};
+    for (const f of RSVP_FIELDS) {
+      const el = form.elements.namedItem(f.key) as HTMLInputElement;
+      fields[f.key] = f.type === 'checkbox' ? (el.checked ? 'да' : '') : el.value.trim();
+    }
+    const btn = $('rsvp-submit') as HTMLButtonElement;
+    btn.disabled = true; btn.textContent = 'Отправляем…'; err.textContent = '';
+    try {
+      let res: { ok: boolean; status?: string; error?: string };
+      if (demo) { await new Promise((r) => setTimeout(r, 600)); res = { ok: true, status: 'added' }; }
+      else {
+        const r = await fetch(SITE.appsScriptUrl, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'rsvp', eventId: current.id, fields, website: (form.elements.namedItem('website') as HTMLInputElement).value }),
+        });
+        res = await r.json();
+      }
+      if (!res.ok) throw new Error(res.error || 'Что-то пошло не так');
+      localStorage.setItem('tr-rsvp', JSON.stringify({ name: fields.name, email: fields.email, telegram: fields.telegram, company: fields.company }));
+      $('rsvp-done-text').textContent = res.status === 'already'
+        ? 'Ты уже зарегистрирован(а) на этот митап. Приглашение должно быть у тебя в календаре.'
+        : demo ? 'Это демо-режим: регистрация никуда не ушла. С настоящим календарём здесь придёт приглашение на почту.'
+        : 'Приглашение уже летит на почту и появится в твоём Google Календаре. До встречи!';
+      ($('rsvp-gcal') as HTMLAnchorElement).href = gcal(current);
+      form.hidden = true; $('rsvp-done').hidden = false;
+      if (res.status === 'added') { current.going = (current.going || 0) + 1; }
+    } catch (e) {
+      err.textContent = (e as Error).message || 'Не получилось отправить. Попробуй ещё раз.';
+    } finally {
+      btn.disabled = false; btn.textContent = 'Зарегистрироваться';
+    }
+  });
+  dlg.addEventListener('close', () => { if (!$('rsvp-done').hidden) load(); });
+
+  load();
+</script>

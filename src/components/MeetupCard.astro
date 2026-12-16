@@ -1,0 +1,24 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { photosFor, fmtDate } from '../lib/meetups';
+interface Props { m: CollectionEntry<'meetups'> }
+const { m } = Astro.props;
+const photos = photosFor(m.id);
+const cover = m.data.cover ?? photos[0];
+---
+<a class="card" href={`/meetups/${m.id}/`}>
+  <div class="pic">
+    {cover && <Image src={cover} alt="" widths={[400, 700]} sizes="(max-width: 700px) 100vw, 380px" />}
+    <span class="badge">{fmtDate(m.data.date)}</span>
+  </div>
+  <div class="body">
+    <h3>{m.data.title}</h3>
+    {m.data.summary && <p>{m.data.summary}</p>}
+    <div class="foot">
+      <span>{m.data.city}</span>
+      {m.data.talks.length > 0 && <span>{m.data.talks.length} докл.</span>}
+      {photos.length > 0 && <span>{photos.length} фото</span>}
+    </div>
+  </div>
+</a>

@@ -1,0 +1,158 @@
+/**
+ * TechRabbits: бэкенд митапов на Google Apps Script.
+ *
+ * GET  ?action=events  -> ближайшие события из Google Календаря (JSON)
+ * POST {action:'rsvp', eventId, fields:{...}} -> запись в таблицу + гость в событии календаря
+ *
+ * Скрипт привязан к Google Таблице (Расширения → Apps Script) и работает от имени владельца,
+ * поэтому никакие ключи на сайт не попадают. Инструкция: apps-script/README.md
+ */
+
+// ===== Настройки =====
+const CALENDAR_ID = 'PASTE_CALENDAR_ID@group.calendar.google.com';
+const SHEET_NAME = 'RSVP';          // лист, куда пишутся регистрации
+const DAYS_AHEAD = 180;             // насколько вперёд показывать митапы
+const SEND_INVITES = true;          // слать гостю приглашение из календаря на email
+const HIDE_TAG = '#скрыть';         // событие с этим словом в описании не показывается на сайте
+// Вместимость задаётся строкой в описании события: «Мест: 120» (строка на сайте не показывается)
+
+// ===== HTTP =====
+function doGet(e) {
+  const action = (e && e.parameter && e.parameter.action) || 'events';
+  if (action === 'events') return json_({ events: listEvents_() });
+  return json_({ ok: false, error: 'unknown action' });
+}
+
+function doPost(e) {
+  let data;
+  try { data = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'Некорректный запрос' }); }
+  if (data.website) return json_({ ok: true, status: 'added' }); // бот заполнил скрытое поле
+  if (data.action !== 'rsvp') return json_({ ok: false, error: 'unknown action' });
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return json_({ ok: false, error: 'Сервер занят, попробуй ещё раз через минуту' });
+  try {
+    return json_(rsvp_(String(data.eventId || ''), data.fields || {}));
+  } catch (err) {
+    console.error(err);
+    return json_({ ok: false, error: 'Не получилось зарегистрировать. Попробуй ещё раз или напиши нам в Telegram.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ===== События =====
+function listEvents_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('events');
+  if (hit) return JSON.parse(hit);
+
+  const now = new Date();
+  const res = Calendar.Events.list(CALENDAR_ID, {
+    timeMin: now.toISOString(),
+    timeMax: new Date(now.getTime() + DAYS_AHEAD * 864e5).toISOString(),
+    singleEvents: true,
+    orderBy: 'startTime',
+    maxResults: 20,
+  });
+
+  const events = (res.items || [])
+    .filter((ev) => ev.status !== 'cancelled' && ev.visibility !== 'private' && !(ev.description || '').includes(HIDE_TAG))
+    .map((ev) => {
+      const d = parseDescription_(ev.description);
+      return {
+        id: ev.id,
+        title: ev.summary || 'Митап TechRabbits',
+        start: ev.start.dateTime || ev.start.date,
+        end: ev.end.dateTime || ev.end.date,
+        location: ev.location || '',
+        description: d.text,
+        capacity: d.capacity,
+        going: countGoing_(ev),
+      };
+    });
+
+  cache.put('events', JSON.stringify(events), 60);
+  return events;
+}
+
+function parseDescription_(html) {
+  let text = String(html || '')
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
+  let capacity = null;
+  text = text.split('\n').filter((line) => {
+    const m = line.match(/^\s*(мест|capacity)\s*:\s*(\d+)/i);
+    if (m) { capacity = Number(m[2]); return false; }
+    return !line.includes(HIDE_TAG);
+  }).join('\n').trim();
+  return { text, capacity };
+}
+
+function countGoing_(ev) {
+  return (ev.attendees || []).filter((a) => !a.organizer && !a.resource && !a.self && a.responseStatus !== 'declined').length;
+}
+
+// ===== Регистрация =====
+function rsvp_(eventId, fields) {
+  const name = clean_(fields.name, 200);
+  const email = clean_(fields.email, 200).toLowerCase();
+  if (!eventId) return { ok: false, error: 'Не выбран митап' };
+  if (!name) return { ok: false, error: 'Укажи имя' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: 'Проверь email' };
+
+  let ev;
+  try { ev = Calendar.Events.get(CALENDAR_ID, eventId); } catch (err) { return { ok: false, error: 'Митап не найден' }; }
+  if (ev.status === 'cancelled') return { ok: false, error: 'Этот митап отменён' };
+  if (new Date(ev.end.dateTime || ev.end.date) < new Date()) return { ok: false, error: 'Этот митап уже прошёл' };
+
+  const attendees = ev.attendees || [];
+  if (attendees.some((a) => String(a.email).toLowerCase() === email)) return { ok: true, status: 'already' };
+
+  const { capacity } = parseDescription_(ev.description);
+  if (capacity && countGoing_(ev) >= capacity) return { ok: false, error: 'Все места уже заняты 😔 Следи за анонсами в Telegram.' };
+
+  attendees.push({ email: email, displayName: name, responseStatus: 'accepted' });
+  Calendar.Events.patch(
+    { attendees: attendees, guestsCanSeeOtherGuests: false, guestsCanInviteOthers: false },
+    CALENDAR_ID, eventId,
+    { sendUpdates: SEND_INVITES ? 'all' : 'none' }
+  );
+
+  const clean = {};
+  Object.keys(fields).forEach((k) => { clean[k] = clean_(fields[k], 1000); });
+  clean.email = email;
+  appendRow_(ev, clean);
+
+  CacheService.getScriptCache().remove('events');
+  return { ok: true, status: 'added' };
+}
+
+function appendRow_(ev, fields) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  const base = ['Время', 'Митап', 'Дата митапа', 'ID события'];
+  let header = sh.getLastRow() ? sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String) : [];
+  if (!header.length) header = base.slice();
+  // новые поля формы автоматически становятся новыми колонками
+  Object.keys(fields).forEach((k) => { if (header.indexOf(k) === -1) header.push(k); });
+  sh.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold');
+  sh.setFrozenRows(1);
+
+  const row = header.map((h) => {
+    if (h === 'Время') return new Date();
+    if (h === 'Митап') return ev.summary || '';
+    if (h === 'Дата митапа') return ev.start.dateTime || ev.start.date;
+    if (h === 'ID события') return ev.id;
+    const v = fields[h] || '';
+    return /^[=+\-@]/.test(v) ? "'" + v : v; // защита от формул в таблице
+  });
+  sh.appendRow(row);
+}
+
+// ===== Утилиты =====
+function clean_(v, max) { return String(v == null ? '' : v).trim().slice(0, max); }
+function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+
+// Запусти вручную один раз из редактора, чтобы выдать доступы и проверить, что календарь читается.
+function test() { console.log(JSON.stringify(listEvents_(), null, 2)); }

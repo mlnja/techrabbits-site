@@ -1,0 +1,121 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Upcoming from '../components/Upcoming.astro';
+import MeetupCard from '../components/MeetupCard.astro';
+import { SITE } from '../config';
+import { meetupsSorted, photosFor } from '../lib/meetups';
+
+const meetups = await meetupsSorted();
+const talks = meetups.reduce((n, m) => n + m.data.talks.length, 0);
+const wall = meetups.flatMap((m) => photosFor(m.id).slice(0, 4).map((p) => ({ p, m }))).slice(0, 12);
+const words = ['Доклады', 'Нетворкинг', 'Пицца', 'Вакансии', 'Backend', 'DevOps', 'Data & ML', 'Frontend', 'Продукт', 'Карьера', 'Стартапы', 'Пиво'];
+---
+<Base>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">TechRabbits · митапы в Израиле</p>
+        <h1>Живые митапы русскоязычного <em>хай-тека</em></h1>
+        <p class="lead">Доклады от инженеров из израильских компаний, нетворкинг без пафоса и пицца. Приходи послушать, познакомиться или выступить сам.</p>
+        <div class="ctas">
+          <a class="btn gold" href="#upcoming"><Icon name="cal" />Ближайший митап</a>
+          <a class="btn ghost" href={SITE.telegram} target="_blank" rel="noopener"><Icon name="tg" />Сообщество в Telegram</a>
+        </div>
+        <ul class="stats">
+          <li><b>{meetups.length}</b><span>митапов позади</span></li>
+          <li><b>{talks}</b><span>докладов</span></li>
+          <li><b>{SITE.members}</b><span>в сообществе</span></li>
+        </ul>
+      </div>
+      <div class="hero-art">
+        <div class="glow"></div>
+        <div class="ring"></div>
+        <span class="chip">🎤 Доклады</span>
+        <span class="chip">🤝 Нетворкинг</span>
+        <span class="chip">🍕 Пицца</span>
+        <span class="chip">💼 Вакансии</span>
+        <img src="/rabbits/hero.svg" alt="Кролик TechRabbits с микрофоном" width="520" height="520" fetchpriority="high" />
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div>{[...words, ...words].map((w) => <span>{w}</span>)}</div></div>
+
+  <section class="block" id="upcoming">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Расписание</p>
+          <h2>Ближайшие митапы</h2>
+          <p>Жми «Пойду!», и приглашение прилетит в твой Google Календарь вместе с напоминанием.</p>
+        </div>
+      </div>
+      <Upcoming />
+    </div>
+  </section>
+
+  <section class="block alt">
+    <div class="wrap">
+      <div class="sec-head"><div><p class="eyebrow">Формат</p><h2>Как проходят наши митапы</h2></div></div>
+      <div class="features">
+        <div class="feature"><img src="/rabbits/speaker.jpg" alt="" loading="lazy" /><div><h3>Доклады по делу</h3><p>2–3 доклада от практиков: архитектура, DevOps, данные, продукт и карьера. На русском.</p></div></div>
+        <div class="feature"><img src="/rabbits/beer.jpg" alt="" loading="lazy" /><div><h3>Нетворкинг</h3><p>Час живого общения. Здесь находят работу, кофаундеров и просто друзей по стеку.</p></div></div>
+        <div class="feature"><img src="/rabbits/pizza.jpg" alt="" loading="lazy" /><div><h3>Пицца и напитки</h3><p>Кормим всех, кто зарегистрировался. Голодный кролик плохо слушает про Kubernetes.</p></div></div>
+        <div class="feature"><img src="/rabbits/noob.jpg" alt="" loading="lazy" /><div><h3>Новичкам рады</h3><p>Только переехал или ищешь первую работу в Израиле? Тебе к нам в первую очередь.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  {meetups.length > 0 && (
+    <section class="block">
+      <div class="wrap">
+        <div class="sec-head">
+          <div><p class="eyebrow">Архив</p><h2>Прошедшие митапы</h2><p>Доклады, слайды и фотки со всех встреч.</p></div>
+          <a class="link-more" href="/meetups/">Все митапы →</a>
+        </div>
+        <div class="cards">{meetups.slice(0, 3).map((m) => <MeetupCard m={m} />)}</div>
+      </div>
+    </section>
+  )}
+
+  {wall.length > 0 && (
+    <section class="block alt" id="photos">
+      <div class="wrap">
+        <div class="sec-head"><div><p class="eyebrow">Фото</p><h2>Как это было</h2></div></div>
+        <div class="wall">
+          {wall.map(({ p, m }) => (
+            <a href={`/meetups/${m.id}/`}>
+              <Image src={p} alt={m.data.title} widths={[300, 560]} sizes="(max-width: 600px) 50vw, 280px" loading="lazy" />
+              <span>{m.data.title}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="block">
+    <div class="wrap">
+      <div class="promo">
+        <div>
+          <p class="eyebrow">rabbits.techrabbits.cc</p>
+          <h2>Собери своего <em>кролика</em></h2>
+          <p>Очки, кепка с любимым стеком, фалафель в лапах и фон с Тахана Мерказит. Скачай PNG на аватарку или покажи на митапе.</p>
+          <a class="btn gold" href={SITE.builder}>Открыть конструктор <Icon name="arrow" /></a>
+        </div>
+        <img src="/rabbits/builder.svg" alt="Кролик из конструктора" width="380" height="380" loading="lazy" />
+      </div>
+    </div>
+  </section>
+
+  <section class="block" style="padding-top:0">
+    <div class="wrap">
+      <div class="cta-grid">
+        <div class="cta"><h3>🎤 Хочешь выступить?</h3><p>Расскажи о своём проекте, факапе или стеке. Поможем с темой и прогоном доклада.</p><a class="btn" href={SITE.contact} target="_blank" rel="noopener">Предложить доклад</a></div>
+        <div class="cta"><h3>🏢 Есть площадка?</h3><p>Ищем офисы на 80–200 человек в Тель-Авиве, Герцлии и Хайфе. Взамен: лучшая аудитория для найма.</p><a class="btn" href={SITE.contact} target="_blank" rel="noopener">Стать партнёром</a></div>
+      </div>
+    </div>
+  </section>
+</Base>
