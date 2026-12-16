@@ -24,7 +24,7 @@ export const SITE = {
   members: '12 000+',
 };
 
-// Типы событий. key пишется в index.md (type: picnic) и в описании события календаря (строка «Тип: пикник»).
+// Типы событий. key пишется в index.md (type: picnic) и в описании события календаря (строка «Type: picnic»).
 // match — слова, по которым тип узнаётся в календаре. Первый тип используется по умолчанию.
 export const EVENT_TYPES = [
   { key: 'meetup', label: 'Митап', plural: 'Митапы', match: ['митап', 'meetup'], color: 'hsl(318 78% 78%)', image: '/rabbits/speaker.jpg', text: 'Доклады от практиков: архитектура, DevOps, данные, продукт и карьера. Потом нетворкинг и пицца.' },
@@ -43,6 +43,7 @@ export const typeOf = (key?: string) => EVENT_TYPES.find((t) => t.key === key) ?
 export type RsvpField = {
   key: string;
   label: string;
+  sheet: string; // название колонки в таблице регистраций (на английском)
   type: 'text' | 'email' | 'tel' | 'select' | 'checkbox' | 'textarea';
   required?: boolean;
   placeholder?: string;
@@ -50,16 +51,17 @@ export type RsvpField = {
 };
 
 export const RSVP_FIELDS: RsvpField[] = [
-  { key: 'name', label: 'Имя и фамилия', type: 'text', required: true, placeholder: 'Как к тебе обращаться' },
-  { key: 'email', label: 'Email', type: 'email', required: true, placeholder: 'Сюда придёт приглашение в календарь' },
-  { key: 'telegram', label: 'Telegram', type: 'text', placeholder: '@username' },
-  { key: 'company', label: 'Компания', type: 'text' },
+  { key: 'name', label: 'Имя и фамилия', sheet: 'Full name', type: 'text', required: true, placeholder: 'Как к тебе обращаться' },
+  { key: 'email', label: 'Email', sheet: 'Email', type: 'email', required: true, placeholder: 'Сюда придёт приглашение в календарь' },
+  { key: 'telegram', label: 'Telegram', sheet: 'Telegram', type: 'text', placeholder: '@username' },
+  { key: 'company', label: 'Компания', sheet: 'Company', type: 'text' },
   {
     key: 'role',
     label: 'Чем занимаешься',
+    sheet: 'Role',
     type: 'select',
     options: ['Backend', 'Frontend', 'Fullstack', 'DevOps / SRE', 'Data / ML', 'QA', 'Product', 'Design', 'Менеджмент', 'HR / Рекрутинг', 'Ищу работу', 'Другое'],
   },
-  { key: 'first', label: 'Иду на событие TechRabbits впервые', type: 'checkbox' },
-  { key: 'comment', label: 'Комментарий или вопрос организаторам', type: 'textarea' },
+  { key: 'first', label: 'Иду на событие TechRabbits впервые', sheet: 'First TechRabbits event', type: 'checkbox' },
+  { key: 'comment', label: 'Комментарий или вопрос организаторам', sheet: 'Comment', type: 'textarea' },
 ];

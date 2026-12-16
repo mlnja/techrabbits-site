@@ -82,7 +82,7 @@ const calSub = SITE.calendarId
     pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   };
 
-  // тип: из поля type (строка «Тип: …» в описании) или по словам в названии
+  // тип: из поля type (строка «Type: …» в описании) или по словам в названии
   const typeFor = (e: Ev) => {
     const hay = `${e.type || ''} ${e.type ? '' : e.title}`.toLowerCase();
     return EVENT_TYPES.find((t) => t.key === e.type || t.match.some((w) => hay.includes(w))) ?? EVENT_TYPES[0];
@@ -163,7 +163,7 @@ const calSub = SITE.calendarId
     const fields: Record<string, string> = {};
     for (const f of RSVP_FIELDS) {
       const el = form.elements.namedItem(f.key) as HTMLInputElement;
-      fields[f.key] = f.type === 'checkbox' ? (el.checked ? 'да' : '') : el.value.trim();
+      fields[f.key] = f.type === 'checkbox' ? (el.checked ? 'yes' : '') : el.value.trim();
     }
     const btn = $('rsvp-submit') as HTMLButtonElement;
     btn.disabled = true; btn.textContent = 'Отправляем…'; err.textContent = '';
@@ -173,7 +173,7 @@ const calSub = SITE.calendarId
       else {
         const r = await fetch(SITE.appsScriptUrl, {
           method: 'POST',
-          body: JSON.stringify({ action: 'rsvp', eventId: current.id, fields, labels: Object.fromEntries(RSVP_FIELDS.map((f) => [f.key, f.label])), website: (form.elements.namedItem('website') as HTMLInputElement).value }),
+          body: JSON.stringify({ action: 'rsvp', eventId: current.id, fields, labels: Object.fromEntries(RSVP_FIELDS.map((f) => [f.key, f.sheet])), website: (form.elements.namedItem('website') as HTMLInputElement).value }),
         });
         res = await r.json();
       }
