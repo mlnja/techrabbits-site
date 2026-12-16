@@ -39,7 +39,7 @@ h1, h2, h3 { text-wrap: balance; }
 .nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--hero-fg); font: 700 21px/1 var(--display); }
 .brand img { width: 34px; height: 34px; }
-.brand b { color: var(--hero-acc); font-weight: 700; }
+.brand b { color: var(--lime); font-weight: 700; }
 .nav ul { display: flex; gap: 4px; margin: 0 0 0 auto; padding: 0; list-style: none; }
 .nav ul a { display: block; padding: 8px 12px; border-radius: 8px; color: var(--hero-mut); text-decoration: none; font-weight: 600; font-size: 15px; transition: color .15s, background .15s; }
 .nav ul a:hover { color: var(--hero-fg); background: hsl(18 22% 32% / .4); }
