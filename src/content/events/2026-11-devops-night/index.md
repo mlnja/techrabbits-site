@@ -1,4 +1,5 @@
 ---
+type: meetup
 title: "DevOps Night"
 date: 2026-11-19
 city: Тель-Авив
@@ -8,14 +9,11 @@ cover: ./photos/01.jpg
 summary: "Kubernetes без боли, платформенные команды и то, как не сжечь бюджет на облако."
 talks:
   - title: "Kubernetes в проде: чего не пишут в документации"
-    speaker: "Имя Фамилия"
-    role: "Staff SRE"
+    speaker: anna
   - title: "Platform Engineering на пальцах"
-    speaker: "Имя Фамилия"
-    role: "Head of Platform"
+    speaker: misha
   - title: "Как мы срезали счёт за AWS на 40%"
-    speaker: "Имя Фамилия"
-    role: "DevOps Lead"
+    speaker: olga
 ---
 
 Это пример митапа. Замени текст, доклады и фотки на настоящие: всё лежит в папке `src/content/meetups/2026-11-devops-night/`.

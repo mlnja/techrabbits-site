@@ -1,0 +1,28 @@
+---
+import { Image } from 'astro:assets';
+import type { Person } from '../lib/events';
+import { fmtDate } from '../lib/events';
+interface Props { person: Person; talks?: { title: string; eventId: string; eventTitle: string; date: Date }[]; compact?: boolean }
+const { person: p, talks = [], compact = false } = Astro.props;
+const initials = p.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+const sub = [p.role, p.company].filter(Boolean).join(', ');
+---
+<article class="person" id={p.id}>
+  <div class="ava">
+    {p.photo ? <Image src={p.photo} alt={p.name} widths={[240, 400]} sizes="200px" loading="lazy" /> : <span>{initials}</span>}
+  </div>
+  <h3>{p.name}</h3>
+  {sub && <p class="role">{sub}</p>}
+  {!compact && talks.length > 0 && (
+    <ul class="ptalks">
+      {talks.map((t) => <li><a href={`/events/${t.eventId}/`}>{t.title}</a><span>{t.eventTitle} · {fmtDate(t.date)}</span></li>)}
+    </ul>
+  )}
+  {compact && talks.length > 0 && <p class="count">{talks.length === 1 ? talks[0].title : `${talks.length} доклада`}</p>}
+  {(p.telegram || p.linkedin) && (
+    <div class="plinks">
+      {p.telegram && <a href={p.telegram} target="_blank" rel="noopener">Telegram</a>}
+      {p.linkedin && <a href={p.linkedin} target="_blank" rel="noopener">LinkedIn</a>}
+    </div>
+  )}
+</article>

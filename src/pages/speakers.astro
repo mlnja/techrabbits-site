@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import PersonCard from '../components/PersonCard.astro';
+import { SITE } from '../config';
+import { allSpeakers } from '../lib/events';
+const speakers = await allSpeakers();
+---
+<Base title="Докладчики" description="Все, кто выступал на событиях TechRabbits, и их доклады.">
+  <section class="page-head">
+    <div class="wrap">
+      <div class="crumbs"><a href="/">← На главную</a></div>
+      <h1>Наши <em>докладчики</em></h1>
+      <p class="lead">Все, кто выступал на событиях TechRabbits, и о чём рассказывали. Хочешь в этот список? <a href={SITE.contact} target="_blank" rel="noopener" style="color:var(--hero-acc)">Предложи доклад</a>.</p>
+    </div>
+  </section>
+  <section class="block" style="padding-top:48px">
+    <div class="wrap"><div class="people wide">{speakers.map((s) => <PersonCard person={s.person} talks={s.talks} />)}</div></div>
+  </section>
+</Base>

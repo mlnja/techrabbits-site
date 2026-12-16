@@ -4,7 +4,7 @@ const calSub = SITE.calendarId
   ? `https://calendar.google.com/calendar/u/0?cid=${Buffer.from(SITE.calendarId).toString('base64').replace(/=+$/, '')}`
   : '';
 ---
-<div class="events" id="events" aria-live="polite">
+<div class="events" id="ev-list" aria-live="polite">
   <div class="events-loading">Загружаем расписание…</div>
 </div>
 {calSub && (
@@ -59,10 +59,10 @@ const calSub = SITE.calendarId
 </dialog>
 
 <script>
-  import { SITE, RSVP_FIELDS } from '../config';
+  import { SITE, RSVP_FIELDS, EVENT_TYPES } from '../config';
   import { DEMO_EVENTS } from '../data/demo-events';
 
-  type Ev = { id: string; title: string; start: string; end: string; location?: string; description?: string; going?: number; capacity?: number };
+  type Ev = { id: string; type?: string; title: string; start: string; end: string; location?: string; description?: string; going?: number; capacity?: number };
 
   const TZ = 'Asia/Jerusalem';
   const $ = (id: string) => document.getElementById(id)!;
@@ -82,12 +82,17 @@ const calSub = SITE.calendarId
     pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   };
 
+  // тип: из поля type (строка «Тип: …» в описании) или по словам в названии
+  const typeFor = (e: Ev) => {
+    const hay = `${e.type || ''} ${e.type ? '' : e.title}`.toLowerCase();
+    return EVENT_TYPES.find((t) => t.key === e.type || t.match.some((w) => hay.includes(w))) ?? EVENT_TYPES[0];
+  };
   const demo = !SITE.appsScriptUrl;
   let events: Ev[] = [];
   let current: Ev | null = null;
 
   async function load() {
-    const box = $('events');
+    const box = $('ev-list');
     try {
       if (demo) events = DEMO_EVENTS;
       else {
@@ -100,16 +105,18 @@ const calSub = SITE.calendarId
       return;
     }
     if (!events.length) {
-      box.innerHTML = `<div class="events-empty"><img src="/rabbits/hero.svg" alt=""><b>Следующий митап уже готовим.</b><br>Анонс первым делом появится в <a href="${SITE.telegram}">Telegram</a>.</div>`;
+      box.innerHTML = `<div class="events-empty"><img src="/rabbits/hero.svg" alt=""><b>Следующее событие уже готовим.</b><br>Анонс первым делом появится в <a href="${SITE.telegram}">Telegram</a>.</div>`;
       return;
     }
     box.innerHTML = events.map((e) => {
       const s = new Date(e.start), en = new Date(e.end);
       const isFull = !!e.capacity && (e.going || 0) >= e.capacity;
       const pct = e.capacity ? Math.min(100, Math.round(((e.going || 0) / e.capacity) * 100)) : 0;
-      return `<article class="event${isFull ? ' full' : ''}">
+      const ty = typeFor(e);
+      return `<article class="event${isFull ? ' full' : ''}" style="--tc:${ty.color}">
         <div class="date"><b>${day(s)}</b><span>${mon(s)}</span></div>
         <div>
+          <span class="tpill">${ty.label}</span>
           <h3>${esc(e.title)}</h3>
           <div class="meta"><span>${ico.clock}${full(s)}, ${time(s)}–${time(en)}</span>${e.location ? `<span>${ico.pin}${esc(e.location)}</span>` : ''}</div>
           ${e.description ? `<p class="desc">${esc(e.description)}</p>` : ''}
@@ -173,7 +180,7 @@ const calSub = SITE.calendarId
       if (!res.ok) throw new Error(res.error || 'Что-то пошло не так');
       localStorage.setItem('tr-rsvp', JSON.stringify({ name: fields.name, email: fields.email, telegram: fields.telegram, company: fields.company }));
       $('rsvp-done-text').textContent = res.status === 'already'
-        ? 'Ты уже зарегистрирован(а) на этот митап. Приглашение должно быть у тебя в календаре.'
+        ? 'Ты уже зарегистрирован(а) на это событие. Приглашение должно быть у тебя в календаре.'
         : demo ? 'Это демо-режим: регистрация никуда не ушла. С настоящим календарём здесь придёт приглашение на почту.'
         : 'Приглашение уже летит на почту и появится в твоём Google Календаре. До встречи!';
       ($('rsvp-gcal') as HTMLAnchorElement).href = gcal(current);

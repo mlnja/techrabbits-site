@@ -1,0 +1,24 @@
+---
+import { SITE } from '../config';
+import Icon from './Icon.astro';
+---
+<div class="join">
+  <a class="jcard tg" href={SITE.telegram} target="_blank" rel="noopener">
+    <div>
+      <p class="eyebrow">Telegram</p>
+      <h2>Все анонсы и <em>{SITE.members}</em> своих</h2>
+      <p>Вакансии, советы, мемы и первые анонсы всех событий.</p>
+      <span class="btn gold"><Icon name="tg" />Вступить в TechRabbits</span>
+    </div>
+    <img src="/rabbits/hero.svg" alt="" width="260" height="260" loading="lazy" />
+  </a>
+  <a class="jcard" href={SITE.builder}>
+    <div>
+      <p class="eyebrow">rabbits.techrabbits.cc</p>
+      <h2>Собери своего <em>кролика</em></h2>
+      <p>Очки, кепка с любимым стеком, фалафель в лапах. Скачай PNG на аватарку.</p>
+      <span class="btn gold">Открыть конструктор <Icon name="arrow" /></span>
+    </div>
+    <img src="/rabbits/builder.svg" alt="" width="260" height="260" loading="lazy" />
+  </a>
+</div>

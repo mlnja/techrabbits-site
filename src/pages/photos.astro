@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+import Gallery from '../components/Gallery.astro';
+import { allPhotos } from '../lib/events';
+const photos = await allPhotos();
+---
+<Base title="Фото" description="Фотографии со всех событий TechRabbits.">
+  <section class="page-head">
+    <div class="wrap">
+      <div class="crumbs"><a href="/">← На главную</a></div>
+      <h1>Все <em>фото</em></h1>
+      <p class="lead">{photos.length} фото со всех митапов, посиделок, концертов и пикников. Нашёл себя? Забирай.</p>
+    </div>
+  </section>
+  <section class="block" style="padding-top:48px">
+    <div class="wrap"><Gallery items={photos.map((p) => ({ src: p.src, caption: p.eventTitle, href: `/events/${p.eventId}/` }))} alt="TechRabbits" /></div>
+  </section>
+</Base>

@@ -1,0 +1,18 @@
+---
+import Base from '../../layouts/Base.astro';
+import EventCard from '../../components/EventCard.astro';
+import { eventsSorted } from '../../lib/events';
+const events = await eventsSorted();
+---
+<Base title="Все события" description="Архив событий TechRabbits: митапы, коллабы, посиделки, концерты и пикники. Доклады и фотографии.">
+  <section class="page-head">
+    <div class="wrap">
+      <div class="crumbs"><a href="/">← На главную</a></div>
+      <h1>Все <em>события</em></h1>
+      <p class="lead">Митапы, коллабы, посиделки, концерты и пикники. Доклады, слайды и фотки со всех встреч.</p>
+    </div>
+  </section>
+  <section class="block" style="padding-top:48px">
+    <div class="wrap"><div class="cards">{events.map((m) => <EventCard m={m} />)}</div></div>
+  </section>
+</Base>

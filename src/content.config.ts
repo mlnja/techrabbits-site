@@ -1,12 +1,14 @@
 import { defineCollection } from 'astro:content';
-import { glob } from 'astro/loaders';
+import { glob, file } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { EVENT_TYPES } from './config';
 
-const meetups = defineCollection({
-  // Каждый митап — папка src/content/meetups/<slug>/ с index.md и папкой photos/
-  loader: glob({ pattern: '*/index.md', base: './src/content/meetups', generateId: ({ entry }) => entry.split('/')[0] }),
+const events = defineCollection({
+  // Каждое событие — папка src/content/events/<slug>/ с index.md и папкой photos/
+  loader: glob({ pattern: '*/index.md', base: './src/content/events', generateId: ({ entry }) => entry.split('/')[0] }),
   schema: ({ image }) =>
     z.object({
+      type: z.enum(EVENT_TYPES.map((t) => t.key) as [string, ...string[]]).default('meetup'),
       title: z.string(),
       date: z.coerce.date(),
       city: z.string(),
@@ -18,8 +20,9 @@ const meetups = defineCollection({
         .array(
           z.object({
             title: z.string(),
-            speaker: z.string(),
-            role: z.string().optional(),
+            speaker: z.string().optional(), // id из people.yaml или просто имя
+            speakers: z.array(z.string()).optional(), // если докладчиков несколько
+            note: z.string().optional(),
             slides: z.string().url().optional(),
             video: z.string().url().optional(),
           }),
@@ -29,4 +32,18 @@ const meetups = defineCollection({
     }),
 });
 
-export const collections = { meetups };
+const people = defineCollection({
+  loader: file('src/content/people/people.yaml'),
+  schema: ({ image }) =>
+    z.object({
+      name: z.string(),
+      role: z.string().optional(),
+      company: z.string().optional(),
+      photo: image().optional(),
+      org: z.boolean().default(false),
+      telegram: z.string().url().optional(),
+      linkedin: z.string().url().optional(),
+    }),
+});
+
+export const collections = { events, people };

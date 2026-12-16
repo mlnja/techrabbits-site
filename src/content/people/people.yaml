@@ -1,0 +1,65 @@
+# Люди TechRabbits: докладчики и организаторы.
+# id (ключ) используется в index.md событий: talks[].speaker: anna
+# photo: путь к фотке в папке photos/ рядом (квадратная, от 400×400).
+# org: true — человек в блоке «Организаторы». Докладчики собираются сами по докладам.
+# СЕЙЧАС ЗДЕСЬ ПРИМЕРЫ: замени на настоящих людей.
+
+anna:
+  name: Анна Ковалёва
+  role: Staff SRE
+  company: Wix
+  photo: ./photos/anna.jpg
+  telegram: https://t.me/username
+misha:
+  name: Михаил Левин
+  role: Head of Platform
+  photo: ./photos/misha.jpg
+olga:
+  name: Ольга Шапиро
+  role: DevOps Lead
+  photo: ./photos/olga.jpg
+dima-k:
+  name: Дмитрий Кац
+  role: ML Engineer
+  photo: ./photos/dima-k.jpg
+lena:
+  name: Елена Гринберг
+  role: Data Scientist
+  photo: ./photos/lena.jpg
+sergey:
+  name: Сергей Фридман
+  role: Tech Recruiter
+  photo: ./photos/sergey.jpg
+katya:
+  name: Катя Розен
+  role: Frontend Lead
+  photo: ./photos/katya.jpg
+igor:
+  name: Игорь Мельник
+  role: Backend Engineer
+  photo: ./photos/igor.jpg
+nastya:
+  name: Настя Берг
+  role: Product Manager
+  photo: ./photos/nastya.jpg
+
+org-dmitry:
+  name: Дмитрий
+  role: Основатель TechRabbits
+  photo: ./photos/org-dmitry.jpg
+  org: true
+org-yulia:
+  name: Юлия
+  role: Митапы и площадки
+  photo: ./photos/org-yulia.jpg
+  org: true
+org-alex:
+  name: Алекс
+  role: Пикники и пивные
+  photo: ./photos/org-alex.jpg
+  org: true
+org-maria:
+  name: Мария
+  role: Фото и соцсети
+  photo: ./photos/org-maria.jpg
+  org: true

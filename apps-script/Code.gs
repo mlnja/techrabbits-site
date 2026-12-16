@@ -1,5 +1,5 @@
 /**
- * TechRabbits: бэкенд митапов на Google Apps Script.
+ * TechRabbits: бэкенд событий на Google Apps Script.
  *
  * GET  ?action=events  -> ближайшие события из Google Календаря (JSON)
  * POST {action:'rsvp', eventId, fields:{...}} -> запись в таблицу + гость в событии календаря
@@ -11,10 +11,12 @@
 // ===== Настройки =====
 const CALENDAR_ID = 'PASTE_CALENDAR_ID@group.calendar.google.com';
 const SHEET_NAME = 'RSVP';          // лист, куда пишутся регистрации
-const DAYS_AHEAD = 180;             // насколько вперёд показывать митапы
+const DAYS_AHEAD = 180;             // насколько вперёд показывать события
 const SEND_INVITES = true;          // слать гостю приглашение из календаря на email
 const HIDE_TAG = '#скрыть';         // событие с этим словом в описании не показывается на сайте
-// Вместимость задаётся строкой в описании события: «Мест: 120» (строка на сайте не показывается)
+// Служебные строки в описании события (на сайте не показываются):
+//   «Мест: 120»   — лимит регистраций
+//   «Тип: пикник» — тип события (митап, коллаб, пивная, концерт, пикник). Без неё тип угадывается по названию.
 
 // ===== HTTP =====
 function doGet(e) {
@@ -62,7 +64,8 @@ function listEvents_() {
       const d = parseDescription_(ev.description);
       return {
         id: ev.id,
-        title: ev.summary || 'Митап TechRabbits',
+        type: d.type,
+        title: ev.summary || 'TechRabbits',
         start: ev.start.dateTime || ev.start.date,
         end: ev.end.dateTime || ev.end.date,
         location: ev.location || '',
@@ -81,12 +84,15 @@ function parseDescription_(html) {
     .replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
   let capacity = null;
+  let type = '';
   text = text.split('\n').filter((line) => {
     const m = line.match(/^\s*(мест|capacity)\s*:\s*(\d+)/i);
     if (m) { capacity = Number(m[2]); return false; }
+    const t = line.match(/^\s*(тип|type)\s*:\s*(.+)$/i);
+    if (t) { type = t[2].trim().toLowerCase(); return false; }
     return !line.includes(HIDE_TAG);
   }).join('\n').trim();
-  return { text, capacity };
+  return { text, capacity, type };
 }
 
 function countGoing_(ev) {
@@ -97,14 +103,14 @@ function countGoing_(ev) {
 function rsvp_(eventId, fields) {
   const name = clean_(fields.name, 200);
   const email = clean_(fields.email, 200).toLowerCase();
-  if (!eventId) return { ok: false, error: 'Не выбран митап' };
+  if (!eventId) return { ok: false, error: 'Не выбрано событие' };
   if (!name) return { ok: false, error: 'Укажи имя' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: 'Проверь email' };
 
   let ev;
-  try { ev = Calendar.Events.get(CALENDAR_ID, eventId); } catch (err) { return { ok: false, error: 'Митап не найден' }; }
-  if (ev.status === 'cancelled') return { ok: false, error: 'Этот митап отменён' };
-  if (new Date(ev.end.dateTime || ev.end.date) < new Date()) return { ok: false, error: 'Этот митап уже прошёл' };
+  try { ev = Calendar.Events.get(CALENDAR_ID, eventId); } catch (err) { return { ok: false, error: 'Событие не найдено' }; }
+  if (ev.status === 'cancelled') return { ok: false, error: 'Это событие отменено' };
+  if (new Date(ev.end.dateTime || ev.end.date) < new Date()) return { ok: false, error: 'Это событие уже прошло' };
 
   const attendees = ev.attendees || [];
   if (attendees.some((a) => String(a.email).toLowerCase() === email)) return { ok: true, status: 'already' };
@@ -131,7 +137,7 @@ function rsvp_(eventId, fields) {
 function appendRow_(ev, fields) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-  const base = ['Время', 'Митап', 'Дата митапа', 'ID события'];
+  const base = ['Время', 'Событие', 'Дата события', 'ID события'];
   let header = sh.getLastRow() ? sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String) : [];
   if (!header.length) header = base.slice();
   // новые поля формы автоматически становятся новыми колонками
@@ -141,8 +147,8 @@ function appendRow_(ev, fields) {
 
   const row = header.map((h) => {
     if (h === 'Время') return new Date();
-    if (h === 'Митап') return ev.summary || '';
-    if (h === 'Дата митапа') return ev.start.dateTime || ev.start.date;
+    if (h === 'Событие') return ev.summary || '';
+    if (h === 'Дата события') return ev.start.dateTime || ev.start.date;
     if (h === 'ID события') return ev.id;
     const v = fields[h] || '';
     return /^[=+\-@]/.test(v) ? "'" + v : v; // защита от формул в таблице

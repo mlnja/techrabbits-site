@@ -1,9 +1,9 @@
 // Все настройки сайта в одном месте.
 export const SITE = {
   name: 'TechRabbits',
-  title: 'TechRabbits: митапы русскоязычного хай-тека Израиля',
+  title: 'TechRabbits: митапы, коллабы и тусовки русскоязычного хай-тека Израиля',
   description:
-    'Митапы крупнейшего русскоязычного хай-тек сообщества Израиля: доклады, нетворкинг, пицца. Расписание, регистрация и фотки со всех встреч.',
+    'События крупнейшего русскоязычного хай-тек сообщества Израиля: митапы, коллабы, посиделки в пивной, концерты и пикники. Расписание, регистрация и фотки.',
 
   // Ссылка на Telegram-сообщество
   telegram: 'https://t.me/techrabbits',
@@ -23,6 +23,19 @@ export const SITE = {
   // Цифры для лендинга. Число митапов и докладов считается само по архиву.
   members: '12 000+',
 };
+
+// Типы событий. key пишется в index.md (type: picnic) и в описании события календаря (строка «Тип: пикник»).
+// match — слова, по которым тип узнаётся в календаре. Первый тип используется по умолчанию.
+export const EVENT_TYPES = [
+  { key: 'meetup', label: 'Митап', plural: 'Митапы', match: ['митап', 'meetup'], color: 'hsl(45 80% 55%)', image: '/rabbits/speaker.jpg', text: 'Доклады от практиков: архитектура, DevOps, данные, продукт и карьера. Потом нетворкинг и пицца.' },
+  { key: 'collab', label: 'Коллаб', plural: 'Коллабы', match: ['коллаб', 'collab'], color: 'hsl(200 75% 55%)', image: '/rabbits/collab.jpg', text: 'Совместные события с другими сообществами и компаниями. Новые люди, новые темы.' },
+  { key: 'pub', label: 'Пивная', plural: 'Посиделки', match: ['пив', 'паб', 'бар', 'pub', 'beer'], color: 'hsl(28 85% 55%)', image: '/rabbits/pub.jpg', text: 'Без слайдов и повестки: пиво, свои люди и разговоры обо всём.' },
+  { key: 'concert', label: 'Концерт', plural: 'Концерты', match: ['концерт', 'concert', 'gig'], color: 'hsl(330 70% 60%)', image: '/rabbits/concert.jpg', text: 'Играют группы, в которых играют наши. Оказалось, умеют не только в код.' },
+  { key: 'picnic', label: 'Пикник', plural: 'Пикники', match: ['пикник', 'picnic', 'мангал'], color: 'hsl(130 45% 48%)', image: '/rabbits/picnic.jpg', text: 'Пледы, мангал, фрисби и дети. Лучший способ познакомиться с семьями коллег.' },
+] as const;
+
+export type EventTypeKey = (typeof EVENT_TYPES)[number]['key'];
+export const typeOf = (key?: string) => EVENT_TYPES.find((t) => t.key === key) ?? EVENT_TYPES[0];
 
 // Поля формы регистрации. Порядок = порядок на сайте и колонок в таблице.
 // type: text | email | tel | select | checkbox | textarea
@@ -47,6 +60,6 @@ export const RSVP_FIELDS: RsvpField[] = [
     type: 'select',
     options: ['Backend', 'Frontend', 'Fullstack', 'DevOps / SRE', 'Data / ML', 'QA', 'Product', 'Design', 'Менеджмент', 'HR / Рекрутинг', 'Ищу работу', 'Другое'],
   },
-  { key: 'first', label: 'Иду на митап TechRabbits впервые', type: 'checkbox' },
-  { key: 'comment', label: 'Вопрос спикерам или комментарий', type: 'textarea' },
+  { key: 'first', label: 'Иду на событие TechRabbits впервые', type: 'checkbox' },
+  { key: 'comment', label: 'Комментарий или вопрос организаторам', type: 'textarea' },
 ];
