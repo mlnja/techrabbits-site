@@ -92,7 +92,7 @@ h1, h2, h3 { text-wrap: balance; }
 }
 
 /* Marquee */
-.marquee { background: var(--gold); color: var(--navy); overflow: hidden; border-block: 1px solid hsl(318 55% 66%); }
+.marquee { background: var(--lime); color: var(--navy); overflow: hidden; border-block: 1px solid var(--lime-d); }
 .marquee div { display: flex; gap: 40px; width: max-content; padding: 12px 0; font: 700 18px/1 var(--sans); letter-spacing: .02em; animation: marq 40s linear infinite; }
 .marquee span::after { content: "✦"; margin-left: 40px; }
 @keyframes marq { to { transform: translateX(-50%); } }
