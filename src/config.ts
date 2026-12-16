@@ -27,11 +27,11 @@ export const SITE = {
 // Типы событий. key пишется в index.md (type: picnic) и в описании события календаря (строка «Тип: пикник»).
 // match — слова, по которым тип узнаётся в календаре. Первый тип используется по умолчанию.
 export const EVENT_TYPES = [
-  { key: 'meetup', label: 'Митап', plural: 'Митапы', match: ['митап', 'meetup'], color: 'hsl(45 80% 55%)', image: '/rabbits/speaker.jpg', text: 'Доклады от практиков: архитектура, DevOps, данные, продукт и карьера. Потом нетворкинг и пицца.' },
-  { key: 'collab', label: 'Коллаб', plural: 'Коллабы', match: ['коллаб', 'collab'], color: 'hsl(200 75% 55%)', image: '/rabbits/collab.jpg', text: 'Совместные события с другими сообществами и компаниями. Новые люди, новые темы.' },
-  { key: 'pub', label: 'Пивная', plural: 'Посиделки', match: ['пив', 'паб', 'бар', 'pub', 'beer'], color: 'hsl(28 85% 55%)', image: '/rabbits/pub.jpg', text: 'Без слайдов и повестки: пиво, свои люди и разговоры обо всём.' },
-  { key: 'concert', label: 'Концерт', plural: 'Концерты', match: ['концерт', 'concert', 'gig'], color: 'hsl(330 70% 60%)', image: '/rabbits/concert.jpg', text: 'Играют группы, в которых играют наши. Оказалось, умеют не только в код.' },
-  { key: 'picnic', label: 'Пикник', plural: 'Пикники', match: ['пикник', 'picnic', 'мангал'], color: 'hsl(130 45% 48%)', image: '/rabbits/picnic.jpg', text: 'Пледы, мангал, фрисби и дети. Лучший способ познакомиться с семьями коллег.' },
+  { key: 'meetup', label: 'Митап', plural: 'Митапы', match: ['митап', 'meetup'], color: 'hsl(318 78% 78%)', image: '/rabbits/speaker.jpg', text: 'Доклады от практиков: архитектура, DevOps, данные, продукт и карьера. Потом нетворкинг и пицца.' },
+  { key: 'collab', label: 'Коллаб', plural: 'Коллабы', match: ['коллаб', 'collab'], color: 'hsl(200 70% 72%)', image: '/rabbits/collab.jpg', text: 'Совместные события с другими сообществами и компаниями. Новые люди, новые темы.' },
+  { key: 'pub', label: 'Пивная', plural: 'Посиделки', match: ['пив', 'паб', 'бар', 'pub', 'beer'], color: 'hsl(32 85% 65%)', image: '/rabbits/pub.jpg', text: 'Без слайдов и повестки: пиво, свои люди и разговоры обо всём.' },
+  { key: 'concert', label: 'Концерт', plural: 'Концерты', match: ['концерт', 'concert', 'gig'], color: 'hsl(275 65% 78%)', image: '/rabbits/concert.jpg', text: 'Играют группы, в которых играют наши. Оказалось, умеют не только в код.' },
+  { key: 'picnic', label: 'Пикник', plural: 'Пикники', match: ['пикник', 'picnic', 'мангал'], color: 'hsl(85 55% 62%)', image: '/rabbits/picnic.jpg', text: 'Пледы, мангал, фрисби и дети. Лучший способ познакомиться с семьями коллег.' },
 ] as const;
 
 export type EventTypeKey = (typeof EVENT_TYPES)[number]['key'];
