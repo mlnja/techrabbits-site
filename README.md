@@ -106,11 +106,12 @@ rabbits.techrabbits.cc → конструктор кроликов, отдель
 | Календарь | TechRabbits | `bc3b6c3e839f010100bad2418e91f778c757682faf907ef33c29845e18d75b2f@group.calendar.google.com` |
 | Таблица регистраций | TechRabbits RSVP | `1Pv7KpxoyQQYkDn5bX_crdE_cJKpSGoC9d8vPqChptLI` (приватная) |
 | Apps Script проект | TechRabbits RSVP API | `1fyY7XqTo3hQ9z3W8h8l601aKK0IIzotlk-uNqojRN_k_fEEWHdD10US-` (отдельный проект, не привязан к таблице) |
-| Веб-приложение | развертывание «v1», сейчас версия 4 | `https://script.google.com/macros/s/AKfycbwxBcuhFHqhiR_hbfXi1hKMHeKIS9qg7XrqTser1y5aR89M1wewRWFpJxjUUq5jwQ88/exec` |
+| Веб-приложение | развертывание «v1», сейчас версия 5 | `https://script.google.com/macros/s/AKfycbwxBcuhFHqhiR_hbfXi1hKMHeKIS9qg7XrqTser1y5aR89M1wewRWFpJxjUUq5jwQ88/exec` |
 
 - Календарь публичный, «Показывать подробности мероприятий»: сайт и подписка видят события, но не гостей (в публичном ICS нет списка участников).
 - Другие админы: в настройках календаря «Предоставить доступ» → человек → «Внесение изменений в мероприятия». Доступ к таблице выдаётся отдельно через «Поделиться».
 - Скрипт: [`script.google.com/home/projects/1fyY7Xq…/edit`](https://script.google.com/home/projects/1fyY7XqTo3hQ9z3W8h8l601aKK0IIzotlk-uNqojRN_k_fEEWHdD10US-/edit). Код в нём = [`apps-script/Code.gs`](apps-script/Code.gs) этой репы, но с заполненными `CALENDAR_ID` и `SHEET_ID` (в репе плейсхолдеры). В Services подключён Calendar API v3, манифест = [`apps-script/appsscript.json`](apps-script/appsscript.json).
+- Доступы скрипта: Календарь, Таблицы, Drive (только чтобы открыть афишу-вложение по ссылке).
 - Развертывание: «Веб-приложение», запуск от имени «Я» (владелец), доступ «Все». Доступы к календарю и таблице выданы владельцем один раз через OAuth.
 - Обновить скрипт: вставить новый `Code.gs` в редактор (не затирая `CALENDAR_ID` и `SHEET_ID`), сохранить, затем «Начать развертывание» → «Управление развертываниями» → карандаш → Версия «Новая версия» → «Начать развертывание». URL не меняется. Без нового развертывания сайт продолжит работать на старом коде.
 - Сайт берёт URL скрипта и ID календаря из [`src/config.ts`](src/config.ts) (`appsScriptUrl`, `calendarId`). Если сделать новое развертывание вместо новой версии, URL сменится и его надо поправить там.

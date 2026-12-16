@@ -1,5 +1,5 @@
 // Демо-события: показываются, пока в src/config.ts не указан appsScriptUrl.
-export type DemoEvent = { id: string; type?: string; title: string; start: string; end: string; location?: string; description?: string; going?: number; capacity?: number };
+export type DemoEvent = { id: string; type?: string; poster?: string; title: string; start: string; end: string; location?: string; description?: string; going?: number; capacity?: number };
 const d = (days: number, h: number) => {
   const t = new Date();
   t.setDate(t.getDate() + days);

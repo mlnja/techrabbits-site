@@ -71,6 +71,7 @@ function listEvents_() {
         end: ev.end.dateTime || ev.end.date,
         location: ev.location || '',
         description: d.text,
+        poster: posterOf_(ev),
         capacity: d.capacity,
         going: countGoing_(ev),
       };
@@ -173,6 +174,21 @@ function uniqueName_(ss, name) {
   let n = name, i = 2;
   while (ss.getSheetByName(n)) n = name + ' (' + i++ + ')';
   return n;
+}
+
+// ===== Афиша =====
+// Первая картинка (или PDF) во вложениях события. Файл автоматически открывается «по ссылке на просмотр»,
+// иначе сайт не сможет его показать.
+function posterOf_(ev) {
+  const att = (ev.attachments || []).find((a) => a.fileId && /^(image\/|application\/pdf)/.test(a.mimeType || ''));
+  if (!att) return '';
+  try {
+    const f = DriveApp.getFileById(att.fileId);
+    if (f.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK && f.getSharingAccess() !== DriveApp.Access.ANYONE) {
+      f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    }
+  } catch (err) { console.warn('poster ' + att.fileId + ': ' + err); return ''; }
+  return 'https://lh3.googleusercontent.com/d/' + att.fileId + '=w1200';
 }
 
 // ===== Утилиты =====

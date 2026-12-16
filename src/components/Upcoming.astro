@@ -12,6 +12,7 @@ const calSub = SITE.calendarId
 )}
 
 <dialog class="rsvp" id="rsvp">
+  <img class="rsvp-poster" id="rsvp-poster" alt="" hidden />
   <div class="rsvp-head">
     <p class="eyebrow">Регистрация</p>
     <h2 id="rsvp-title"></h2>
@@ -62,7 +63,7 @@ const calSub = SITE.calendarId
   import { SITE, RSVP_FIELDS, EVENT_TYPES } from '../config';
   import { DEMO_EVENTS } from '../data/demo-events';
 
-  type Ev = { id: string; type?: string; title: string; start: string; end: string; location?: string; description?: string; going?: number; capacity?: number };
+  type Ev = { id: string; type?: string; poster?: string; title: string; start: string; end: string; location?: string; description?: string; going?: number; capacity?: number };
 
   const TZ = 'Asia/Jerusalem';
   const $ = (id: string) => document.getElementById(id)!;
@@ -120,6 +121,7 @@ const calSub = SITE.calendarId
           <h3>${esc(e.title)}</h3>
           <div class="meta"><span>${ico.clock}${full(s)}, ${time(s)}–${time(en)}</span>${e.location ? `<span>${ico.pin}${esc(e.location)}</span>` : ''}</div>
           ${e.description ? `<p class="desc">${esc(e.description)}</p>` : ''}
+          ${e.poster ? `<a class="poster" href="${esc(e.poster.replace(/=w\d+$/, '=w2000'))}" target="_blank" rel="noopener"><img src="${esc(e.poster)}" alt="Афиша: ${esc(e.title)}" loading="lazy"></a>` : ''}
         </div>
         <div class="acts">
           <button class="btn gold" type="button" data-rsvp="${esc(e.id)}" ${isFull ? 'disabled' : ''}>${isFull ? 'Мест нет' : 'Пойду!'}</button>
@@ -141,6 +143,8 @@ const calSub = SITE.calendarId
       if (!current) return;
       const s = new Date(current.start);
       $('rsvp-title').textContent = current.title;
+      const pimg = $('rsvp-poster') as HTMLImageElement;
+      if (current.poster) { pimg.src = current.poster; pimg.hidden = false; } else { pimg.removeAttribute('src'); pimg.hidden = true; }
       $('rsvp-when').textContent = `${full(s)}, ${time(s)}${current.location ? ' · ' + current.location : ''}`;
       form.hidden = false; $('rsvp-done').hidden = true; $('rsvp-err').textContent = '';
       try { const saved = JSON.parse(localStorage.getItem('tr-rsvp') || '{}'); for (const [k, v] of Object.entries(saved)) { const el = form.elements.namedItem(k) as HTMLInputElement | null; if (el && el.type !== 'checkbox') el.value = String(v); } } catch {}
