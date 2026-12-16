@@ -4,13 +4,13 @@
  * GET  ?action=events  -> ближайшие события из Google Календаря (JSON)
  * POST {action:'rsvp', eventId, fields:{...}} -> запись в таблицу + гость в событии календаря
  *
- * Скрипт привязан к Google Таблице (Расширения → Apps Script) и работает от имени владельца,
+ * Скрипт работает от имени владельца (из таблицы через Расширения → Apps Script или отдельным проектом с SHEET_ID),
  * поэтому никакие ключи на сайт не попадают. Инструкция: apps-script/README.md
  */
 
 // ===== Настройки =====
 const CALENDAR_ID = 'PASTE_CALENDAR_ID@group.calendar.google.com';
-const SHEET_NAME = 'RSVP';          // лист, куда пишутся регистрации
+const SHEET_ID = '';                // ID Google Таблицы (из её адреса). Пусто — если скрипт создан из самой таблицы
 const DAYS_AHEAD = 180;             // насколько вперёд показывать события
 const SEND_INVITES = true;          // слать гостю приглашение из календаря на email
 const HIDE_TAG = '#скрыть';         // событие с этим словом в описании не показывается на сайте
@@ -34,7 +34,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return json_({ ok: false, error: 'Сервер занят, попробуй ещё раз через минуту' });
   try {
-    return json_(rsvp_(String(data.eventId || ''), data.fields || {}));
+    return json_(rsvp_(String(data.eventId || ''), data.fields || {}, data.labels || {}));
   } catch (err) {
     console.error(err);
     return json_({ ok: false, error: 'Не получилось зарегистрировать. Попробуй ещё раз или напиши нам в Telegram.' });
@@ -100,7 +100,7 @@ function countGoing_(ev) {
 }
 
 // ===== Регистрация =====
-function rsvp_(eventId, fields) {
+function rsvp_(eventId, fields, labels) {
   const name = clean_(fields.name, 200);
   const email = clean_(fields.email, 200).toLowerCase();
   if (!eventId) return { ok: false, error: 'Не выбрано событие' };
@@ -125,9 +125,12 @@ function rsvp_(eventId, fields) {
     { sendUpdates: SEND_INVITES ? 'all' : 'none' }
   );
 
+  // колонки в таблице называются как поля формы на сайте («Имя и фамилия», «Email»…)
   const clean = {};
-  Object.keys(fields).forEach((k) => { clean[k] = clean_(fields[k], 1000); });
-  clean.email = email;
+  Object.keys(fields).forEach((k) => {
+    const col = clean_(labels[k], 100) || k;
+    clean[col] = k === 'email' ? email : clean_(fields[k], 1000);
+  });
   appendRow_(ev, clean);
 
   CacheService.getScriptCache().remove('events');
@@ -135,8 +138,12 @@ function rsvp_(eventId, fields) {
 }
 
 function appendRow_(ev, fields) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  const ss = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  // отдельная вкладка на каждое событие: «2027-01-06 Backend Night»
+  const date = String(ev.start.dateTime || ev.start.date).slice(0, 10);
+  const name = (date + ' ' + (ev.summary || 'Событие')).replace(/[\[\]*?\/\\:]/g, ' ').slice(0, 90);
+  const sh = findEventSheet_(ss, ev.id) || ss.insertSheet(uniqueName_(ss, name), 0);
+  sh.getRange('A1').setNote('event:' + ev.id);
   const base = ['Время', 'Событие', 'Дата события', 'ID события'];
   let header = sh.getLastRow() ? sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String) : [];
   if (!header.length) header = base.slice();
@@ -154,6 +161,16 @@ function appendRow_(ev, fields) {
     return /^[=+\-@]/.test(v) ? "'" + v : v; // защита от формул в таблице
   });
   sh.appendRow(row);
+}
+
+function findEventSheet_(ss, eventId) {
+  return ss.getSheets().find((sh) => sh.getRange('A1').getNote() === 'event:' + eventId) || null;
+}
+
+function uniqueName_(ss, name) {
+  let n = name, i = 2;
+  while (ss.getSheetByName(n)) n = name + ' (' + i++ + ')';
+  return n;
 }
 
 // ===== Утилиты =====

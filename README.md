@@ -1,5 +1,7 @@
 # techrabbits.cc
 
+> Как всё развёрнуто и где что лежит: раздел [«Как задеплоено»](#как-задеплоено) в конце.
+
 Сайт событий TechRabbits: лендинг, расписание с регистрацией через Google Календарь, архив митапов, коллабов, посиделок, концертов и пикников, докладчики, команда и фотки.
 
 Статический сайт на [Astro](https://astro.build), хостится бесплатно на GitHub Pages, без бэкенда и базы данных.
@@ -77,3 +79,53 @@ npm run build    # готовый сайт в dist/
 | CNAME | rabbits | `<владелец>.github.io` (конструктор, из своей репы) |
 
 `<владелец>` это владелец репы на GitHub, например `mlnja`.
+
+## Как задеплоено
+
+Состояние на 16 декабря 2026. Секретов тут нет: ID ниже сами по себе доступа не дают, а URL скрипта и так виден в коде сайта.
+
+### Схема
+
+```
+techrabbits.cc (GitHub Pages, статика из этой репы)
+   │  GET  ?action=events      → ближайшие события
+   │  POST {action:'rsvp',...} → регистрация
+   ▼
+Google Apps Script «TechRabbits RSVP API» (веб-приложение, работает от имени владельца)
+   ├── читает календарь «TechRabbits» (Advanced Calendar API v3)
+   ├── добавляет гостя в событие (приглашение уходит от Google)
+   └── пишет строку в таблицу «TechRabbits RSVP» (вкладка на каждое событие)
+
+rabbits.techrabbits.cc → конструктор кроликов, отдельная репа mlnja/techrabbits-rabbit-builder
+```
+
+### Google (личный аккаунт Дмитрия)
+
+| Что | Название | ID / адрес |
+|---|---|---|
+| Календарь | TechRabbits | `bc3b6c3e839f010100bad2418e91f778c757682faf907ef33c29845e18d75b2f@group.calendar.google.com` |
+| Таблица регистраций | TechRabbits RSVP | `1Pv7KpxoyQQYkDn5bX_crdE_cJKpSGoC9d8vPqChptLI` (приватная) |
+| Apps Script проект | TechRabbits RSVP API | `1fyY7XqTo3hQ9z3W8h8l601aKK0IIzotlk-uNqojRN_k_fEEWHdD10US-` (отдельный проект, не привязан к таблице) |
+| Веб-приложение | развертывание «v1», сейчас версия 2 | `https://script.google.com/macros/s/AKfycbwxBcuhFHqhiR_hbfXi1hKMHeKIS9qg7XrqTser1y5aR89M1wewRWFpJxjUUq5jwQ88/exec` |
+
+- Календарь публичный, «Показывать подробности мероприятий»: сайт и подписка видят события, но не гостей (в публичном ICS нет списка участников).
+- Другие админы: в настройках календаря «Предоставить доступ» → человек → «Внесение изменений в мероприятия». Доступ к таблице выдаётся отдельно через «Поделиться».
+- Скрипт: [`script.google.com/home/projects/1fyY7Xq…/edit`](https://script.google.com/home/projects/1fyY7XqTo3hQ9z3W8h8l601aKK0IIzotlk-uNqojRN_k_fEEWHdD10US-/edit). Код в нём = [`apps-script/Code.gs`](apps-script/Code.gs) этой репы, но с заполненными `CALENDAR_ID` и `SHEET_ID` (в репе плейсхолдеры). В Services подключён Calendar API v3, манифест = [`apps-script/appsscript.json`](apps-script/appsscript.json).
+- Развертывание: «Веб-приложение», запуск от имени «Я» (владелец), доступ «Все». Доступы к календарю и таблице выданы владельцем один раз через OAuth.
+- Обновить скрипт: вставить новый `Code.gs` в редактор (не затирая `CALENDAR_ID` и `SHEET_ID`), сохранить, затем «Начать развертывание» → «Управление развертываниями» → карандаш → Версия «Новая версия» → «Начать развертывание». URL не меняется. Без нового развертывания сайт продолжит работать на старом коде.
+- Сайт берёт URL скрипта и ID календаря из [`src/config.ts`](src/config.ts) (`appsScriptUrl`, `calendarId`). Если сделать новое развертывание вместо новой версии, URL сменится и его надо поправить там.
+
+### Сайт
+
+- Хостинг: GitHub Pages, сборка и публикация через [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) на каждый пуш в `main`. Домен в [`public/CNAME`](public/CNAME). Настройка Pages и DNS: раздел «Деплой на GitHub Pages» выше.
+- Без бэкенда и базы. Прошедшие события, люди и фотки лежат в репе, будущие события и регистрации в Google.
+
+### Конструктор кроликов
+
+- Репа `mlnja/techrabbits-rabbit-builder`, сайт в `public/`. Сейчас на Netlify.
+- Переезд на GitHub Pages подготовлен в ветке `pages-custom-domain` (там `public/CNAME` = `rabbits.techrabbits.cc`, `netlify.toml` удалён). Мержить только после того, как в той репе включены Pages (Source: GitHub Actions) и DNS `rabbits` смотрит на `<владелец>.github.io`, иначе Netlify сломается раньше времени.
+
+### Что сделано руками и не видно в коде
+
+- Тестовое событие «Тест RSVP (удалить)» на 30.12.2026 и его вкладка в таблице: удалить.
+- Стандартная вкладка «Sheet1» в таблице не используется, можно удалить.

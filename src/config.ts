@@ -14,11 +14,11 @@ export const SITE = {
 
   // URL веб-приложения Google Apps Script (см. apps-script/README.md).
   // Пока пусто, сайт показывает демо-митапы и RSVP работает понарошку.
-  appsScriptUrl: '',
+  appsScriptUrl: 'https://script.google.com/macros/s/AKfycbwxBcuhFHqhiR_hbfXi1hKMHeKIS9qg7XrqTser1y5aR89M1wewRWFpJxjUUq5jwQ88/exec',
 
   // ID публичного Google Календаря с митапами (для кнопки «Подписаться»).
   // Выглядит как abc123@group.calendar.google.com
-  calendarId: '',
+  calendarId: 'bc3b6c3e839f010100bad2418e91f778c757682faf907ef33c29845e18d75b2f@group.calendar.google.com',
 
   // Цифры для лендинга. Число митапов и докладов считается само по архиву.
   members: '12 000+',

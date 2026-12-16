@@ -173,7 +173,7 @@ const calSub = SITE.calendarId
       else {
         const r = await fetch(SITE.appsScriptUrl, {
           method: 'POST',
-          body: JSON.stringify({ action: 'rsvp', eventId: current.id, fields, website: (form.elements.namedItem('website') as HTMLInputElement).value }),
+          body: JSON.stringify({ action: 'rsvp', eventId: current.id, fields, labels: Object.fromEntries(RSVP_FIELDS.map((f) => [f.key, f.label])), website: (form.elements.namedItem('website') as HTMLInputElement).value }),
         });
         res = await r.json();
       }
