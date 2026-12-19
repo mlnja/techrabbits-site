@@ -4,7 +4,7 @@ title: "Data & AI Wrapped"
 date: 2026-12-30
 city: Тель-Авив
 venue: "Офис Fetcherr"
-cover: ./poster.jpg
+cover: ./cover.jpg
 summary: "Коллаб с Fetcherr: AI в энтерпрайзе, данные в деньги и AI для аналитиков и креаторов."
 talks:
   - title: "Claude Ambassador"
