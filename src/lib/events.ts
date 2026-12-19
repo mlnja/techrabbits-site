@@ -15,7 +15,10 @@ export function photosFor(slug: string): ImageMetadata[] {
 }
 
 export async function eventsSorted() {
-  const list = await getCollection('events');
+  // будущие события (уже заведённые в репе заранее) попадают в архив только после своей даты:
+  // сайт пересобирается каждую ночь, см. .github/workflows/deploy.yml
+  const now = Date.now();
+  const list = (await getCollection('events')).filter((e) => e.data.date.getTime() <= now);
   return list.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 }
 

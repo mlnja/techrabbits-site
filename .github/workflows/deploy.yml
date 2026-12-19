@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '0 1 * * *' # каждую ночь: прошедшие события переезжают в архив
 
 permissions:
   contents: read

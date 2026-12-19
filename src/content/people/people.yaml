@@ -63,3 +63,20 @@ org-maria:
   role: Фото и соцсети
   photo: ./photos/org-maria.jpg
   org: true
+
+# Data & AI Wrapped, 30.12.2026
+tali-despins:
+  name: "Tali Despins"
+  role: "AI Consultant, Claude Ambassador"
+  company: "PIKE Technologies"
+elad-rom:
+  name: "Elad Rom"
+  role: "Head of AI"
+  company: "Teva"
+katarina-guber:
+  name: "Katarina Guber"
+  role: "Senior Data Analyst"
+  company: "Phoenix Financial"
+leonid-goldenberg:
+  name: "Leonid Goldenberg"
+  role: "Media Buyer, автор своей AI-системы мониторинга медиа"
