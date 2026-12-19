@@ -72,7 +72,7 @@ tali-despins:
   photo: ./photos/tali-despins.jpg
 elad-rom:
   name: "Elad Rom"
-  role: "Head of AI"
+  role: "Director of Applications & Automations"
   company: "Teva"
 katarina-guber:
   name: "Katarina Guber"
@@ -81,4 +81,4 @@ katarina-guber:
   photo: ./photos/katarina-guber.jpg
 leonid-goldenberg:
   name: "Leonid Goldenberg"
-  role: "Media Buyer, автор своей AI-системы мониторинга медиа"
+  role: "Social and Media Consultant, AI Media Monitoring System Architect"

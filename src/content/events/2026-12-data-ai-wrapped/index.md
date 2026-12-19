@@ -3,11 +3,11 @@ type: collab
 title: "Data & AI Wrapped"
 date: 2026-12-30
 city: Тель-Авив
-venue: "Офис Fetcherr"
+venue: "Офис Fetcherr, Yigal Alon St 114"
 cover: ./cover.jpg
 summary: "Коллаб с Fetcherr: AI в энтерпрайзе, данные в деньги и AI для аналитиков и креаторов."
 talks:
-  - title: "Claude Ambassador"
+  - title: "When Should AI Decide? Agents, Automations and the Myth of Autonomy"
     speaker: tali-despins
   - title: "Agentic SDLC journey in enterprise engineering group"
     speaker: elad-rom
