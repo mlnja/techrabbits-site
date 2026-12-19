@@ -21,6 +21,12 @@ ekaterina-epshtein:
   company: "Project Manager"
   photo: ./photos/ekaterina-epshtein.jpg
   org: true
+dmitry-rubinstein:
+  name: "Dmitry Rubinstein"
+  role: "Главный технический организатор"
+  company: "Software Architect"
+  photo: ./photos/dmitry-rubinstein.jpg
+  org: true
 
 # Data & AI Wrapped, 30.12.2026
 tali-despins:
