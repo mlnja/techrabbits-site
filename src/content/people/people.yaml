@@ -3,6 +3,13 @@
 # photo: путь к фотке в папке photos/ рядом (квадратная, от 400×400).
 # org: true — человек в блоке «Организаторы». Докладчики собираются сами по докладам.
 
+# Организаторы
+ilya-pocherk:
+  name: "Ilya Pocherk"
+  role: "Senior DevOps Engineer, основатель TechRabbits"
+  photo: ./photos/ilya-pocherk.jpg
+  org: true
+
 # Data & AI Wrapped, 30.12.2026
 tali-despins:
   name: "Tali Despins"
