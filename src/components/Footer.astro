@@ -1,5 +1,7 @@
 ---
 import { SITE } from '../config';
+import { allPhotos } from '../lib/events';
+const hasPhotos = (await allPhotos()).length > 0;
 ---
 <footer class="site">
   <div class="wrap">
@@ -7,7 +9,7 @@ import { SITE } from '../config';
     <nav>
       <a href="/events/">События</a>
       <a href="/speakers/">Докладчики</a>
-      <a href="/photos/">Фото</a>
+      {hasPhotos && <a href="/photos/">Фото</a>}
       <a href={SITE.builder}>Собери кролика</a>
       <a href={SITE.telegram} target="_blank" rel="noopener">Telegram</a>
       <a href={SITE.contact} target="_blank" rel="noopener">Связаться</a>

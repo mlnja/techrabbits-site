@@ -1,6 +1,9 @@
 ---
 import { SITE } from '../config';
 import Icon from './Icon.astro';
+import { allPhotos, organizers } from '../lib/events';
+const hasPhotos = (await allPhotos()).length > 0;
+const hasTeam = (await organizers()).length > 0;
 ---
 <header class="nav">
   <div class="wrap">
@@ -8,8 +11,8 @@ import Icon from './Icon.astro';
     <ul>
       <li><a href="/events/">События</a></li>
       <li><a href="/speakers/">Докладчики</a></li>
-      <li><a href="/photos/">Фото</a></li>
-      <li><a href="/#team">Команда</a></li>
+      {hasPhotos && <li><a href="/photos/">Фото</a></li>}
+      {hasTeam && <li><a href="/#team">Команда</a></li>}
       <li><a href={SITE.builder}>Конструктор</a></li>
     </ul>
     <a class="btn gold sm tg" href={SITE.telegram} target="_blank" rel="noopener"><Icon name="tg" />Telegram</a>
