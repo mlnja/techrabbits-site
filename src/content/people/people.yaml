@@ -15,6 +15,12 @@ maria-rosencrantz:
   company: "Growth Marketer, Windward"
   photo: ./photos/maria-rosencrantz.jpg
   org: true
+ekaterina-epshtein:
+  name: "Ekaterina Epshtein"
+  role: "Делает всю работу на самом митапе"
+  company: "Project Manager"
+  photo: ./photos/ekaterina-epshtein.jpg
+  org: true
 
 # Data & AI Wrapped, 30.12.2026
 tali-despins:
