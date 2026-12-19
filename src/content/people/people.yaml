@@ -69,6 +69,7 @@ tali-despins:
   name: "Tali Despins"
   role: "AI Consultant, Claude Ambassador"
   company: "PIKE Technologies"
+  photo: ./photos/tali-despins.jpg
 elad-rom:
   name: "Elad Rom"
   role: "Head of AI"
