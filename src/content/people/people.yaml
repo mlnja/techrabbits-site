@@ -9,6 +9,12 @@ ilya-pocherk:
   role: "Senior DevOps Engineer, основатель TechRabbits"
   photo: ./photos/ilya-pocherk.jpg
   org: true
+maria-rosencrantz:
+  name: "Maria Rosencrantz"
+  role: "Главный организатор митапов"
+  company: "Growth Marketer, Windward"
+  photo: ./photos/maria-rosencrantz.jpg
+  org: true
 
 # Data & AI Wrapped, 30.12.2026
 tali-despins:
