@@ -82,7 +82,15 @@ function listEvents_() {
 }
 
 function parseDescription_(html) {
+  // форматирование из редактора Google Календаря превращаем в Markdown, который понимает сайт
   let text = String(html || '')
+    .replace(/<a\s[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gi, (m, href, t) => {
+      const u = (href.match(/[?&]q=([^&]+)/) && href.includes('google.com/url')) ? decodeURIComponent(href.match(/[?&]q=([^&]+)/)[1]) : href;
+      const label = t.replace(/<[^>]+>/g, '');
+      return label === u ? u : '[' + label + '](' + u + ')';
+    })
+    .replace(/<\/?(b|strong)>/gi, '**').replace(/<\/?(i|em)>/gi, '_')
+    .replace(/<li[^>]*>/gi, '\n- ').replace(/<\/(li|ul|ol)>/gi, '\n')
     .replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
   let capacity = null;

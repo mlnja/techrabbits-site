@@ -5,10 +5,10 @@ import Base from '../../layouts/Base.astro';
 import Gallery from '../../components/Gallery.astro';
 import JoinBand from '../../components/JoinBand.astro';
 import { typeOf } from '../../config';
-import { eventsSorted, photosFor, fmtDate, peopleById, talkSpeakerIds } from '../../lib/events';
+import { allEvents, photosFor, fmtDate, peopleById, talkSpeakerIds } from '../../lib/events';
 
 export async function getStaticPaths() {
-  const list = await eventsSorted();
+  const list = await allEvents();
   return list.map((m) => ({ params: { slug: m.id }, props: { m } }));
 }
 const { m } = Astro.props;

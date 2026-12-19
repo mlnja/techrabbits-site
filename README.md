@@ -106,7 +106,7 @@ rabbits.techrabbits.cc → конструктор кроликов, отдель
 | Календарь | TechRabbits | `bc3b6c3e839f010100bad2418e91f778c757682faf907ef33c29845e18d75b2f@group.calendar.google.com` |
 | Таблица регистраций | TechRabbits RSVP | `1Pv7KpxoyQQYkDn5bX_crdE_cJKpSGoC9d8vPqChptLI` (приватная) |
 | Apps Script проект | TechRabbits RSVP API | `1fyY7XqTo3hQ9z3W8h8l601aKK0IIzotlk-uNqojRN_k_fEEWHdD10US-` (отдельный проект, не привязан к таблице) |
-| Веб-приложение | развертывание «v1», сейчас версия 5 | `https://script.google.com/macros/s/AKfycbwxBcuhFHqhiR_hbfXi1hKMHeKIS9qg7XrqTser1y5aR89M1wewRWFpJxjUUq5jwQ88/exec` |
+| Веб-приложение | развертывание «v1», сейчас версия 6 | `https://script.google.com/macros/s/AKfycbwxBcuhFHqhiR_hbfXi1hKMHeKIS9qg7XrqTser1y5aR89M1wewRWFpJxjUUq5jwQ88/exec` |
 
 - Календарь публичный, «Показывать подробности мероприятий»: сайт и подписка видят события, но не гостей (в публичном ICS нет списка участников).
 - Другие админы: в настройках календаря «Предоставить доступ» → человек → «Внесение изменений в мероприятия». Доступ к таблице выдаётся отдельно через «Поделиться».

@@ -28,9 +28,9 @@ const words = ['Митапы', 'Коллабы', 'Пиво по пятницам
           <a class="btn ghost" href={SITE.telegram} target="_blank" rel="noopener"><Icon name="tg" />Сообщество в Telegram</a>
         </div>
         <ul class="stats">
-          <li><b>{events.length}</b><span>событий</span></li>
-          <li><b>{speakers.length}</b><span>докладчиков</span></li>
-          <li><b>{photos.length}</b><span>фото</span></li>
+          {events.length > 0 && <li><b>{events.length}</b><span>событий</span></li>}
+          {speakers.length > 0 && <li><b>{speakers.length}</b><span>докладчиков</span></li>}
+          {photos.length > 0 && <li><b>{photos.length}</b><span>фото</span></li>}
           <li><b>{SITE.members}</b><span>в сообществе</span></li>
         </ul>
       </div>
@@ -72,7 +72,7 @@ const words = ['Митапы', 'Коллабы', 'Пиво по пятницам
     <section class="block alt" id="speakers">
       <div class="wrap">
         <div class="sec-head">
-          <div><p class="eyebrow">Докладчики</p><h2>Кто у нас выступал</h2><p>Хочешь сюда? <a href={SITE.contact} target="_blank" rel="noopener">Предложи доклад</a>.</p></div>
+          <div><p class="eyebrow">Докладчики</p><h2>Кто у нас выступает</h2><p>Хочешь сюда? <a href={SITE.contact} target="_blank" rel="noopener">Предложи доклад</a>.</p></div>
           <a class="link-more" href="/speakers/">Все докладчики →</a>
         </div>
         <div class="people">{speakers.slice(0, 12).map((s) => <PersonCard person={s.person} talks={s.talks} compact />)}</div>

@@ -14,12 +14,16 @@ export function photosFor(slug: string): ImageMetadata[] {
     .map(([, m]) => m.default);
 }
 
-export async function eventsSorted() {
-  // будущие события (уже заведённые в репе заранее) попадают в архив только после своей даты:
-  // сайт пересобирается каждую ночь, см. .github/workflows/deploy.yml
-  const now = Date.now();
-  const list = (await getCollection('events')).filter((e) => e.data.date.getTime() <= now);
+// Все события из репы, включая заведённые заранее будущие (их страницы и докладчики видны сразу)
+export async function allEvents() {
+  const list = await getCollection('events');
   return list.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+}
+
+// Архив «Уже было»: только прошедшие. Сайт пересобирается каждую ночь (см. .github/workflows/deploy.yml)
+export async function eventsSorted() {
+  const now = Date.now();
+  return (await allEvents()).filter((e) => e.data.date.getTime() <= now);
 }
 
 const fmt = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jerusalem' });
@@ -45,7 +49,7 @@ export const talkSpeakerIds = (t: { speaker?: string; speakers?: string[] }) => 
 
 // Все докладчики со всех событий (по их докладам), свежие сверху
 export async function allSpeakers() {
-  const [events, people] = await Promise.all([eventsSorted(), peopleById()]);
+  const [events, people] = await Promise.all([allEvents(), peopleById()]);
   const map = new Map<string, { person: Person; talks: { title: string; eventId: string; eventTitle: string; date: Date }[] }>();
   for (const e of events)
     for (const t of e.data.talks)
