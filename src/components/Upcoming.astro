@@ -150,7 +150,6 @@ const calSub = SITE.calendarId
         </div>
         <div class="acts">
           <button class="btn gold" type="button" data-rsvp="${esc(e.id)}" ${isFull ? 'disabled' : ''}>${isFull ? 'Мест нет' : 'Пойду!'}</button>
-          <a class="btn sm" href="${gcal(e)}" target="_blank" rel="noopener">В календарь</a>
           ${e.capacity ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="going">${e.going || 0} из ${e.capacity} мест</div>` : e.going ? `<div class="going">Идут ${e.going}</div>` : ''}
         </div>
       </article>`;
