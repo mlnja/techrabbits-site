@@ -74,6 +74,7 @@ elad-rom:
   name: "Elad Rom"
   role: "Director of Applications & Automations"
   company: "Teva"
+  photo: ./photos/elad-rom.jpg
 katarina-guber:
   name: "Katarina Guber"
   role: "Senior Data Analyst"
