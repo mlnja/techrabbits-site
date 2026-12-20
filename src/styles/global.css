@@ -271,6 +271,9 @@ dialog.rsvp::backdrop { background: hsl(15 30% 6% / .7); backdrop-filter: blur(4
 .person:hover .ava { transform: translateY(-3px) rotate(-2deg); box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--gold); }
 .person .ava img { width: 100%; height: 100%; object-fit: cover; }
 .person .ava span { font: 800 48px/1 var(--display); color: var(--mut); }
+.person .plink { display: block; color: inherit; text-decoration: none; }
+a.plink:hover h3 { color: var(--gold-d); }
+.person h3 .in { width: 15px; height: 15px; margin-left: 7px; vertical-align: -1px; color: #0a66c2; }
 .person h3 { margin: 0; font: 700 19px/1.25 var(--display); }
 .person .role { margin: 4px 0 0; color: var(--mut); font-size: 14px; }
 .person .count { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--gold-d); }

@@ -5,13 +5,16 @@ import { fmtDate } from '../lib/events';
 interface Props { person: Person; talks?: { title: string; eventId: string; eventTitle: string; date: Date }[]; compact?: boolean }
 const { person: p, talks = [], compact = false } = Astro.props;
 const initials = p.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+const Wrap = p.linkedin ? 'a' : 'div';
 const sub = [p.role, p.company].filter(Boolean).join(', ');
 ---
 <article class="person" id={p.id}>
-  <div class="ava">
-    {p.photo ? <Image src={p.photo} alt={p.name} widths={[240, 400]} sizes="200px" loading="lazy" /> : <span>{initials}</span>}
-  </div>
-  <h3>{p.name}</h3>
+  <Wrap class="plink" {...(p.linkedin ? { href: p.linkedin, target: '_blank', rel: 'noopener', title: `${p.name} в LinkedIn` } : {})}>
+    <div class="ava">
+      {p.photo ? <Image src={p.photo} alt={p.name} widths={[240, 400]} sizes="200px" loading="lazy" /> : <span>{initials}</span>}
+    </div>
+    <h3>{p.name}{p.linkedin && <svg class="in" viewBox="0 0 24 24" aria-label="LinkedIn"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>}</h3>
+  </Wrap>
   {sub && <p class="role">{sub}</p>}
   {!compact && talks.length > 0 && (
     <ul class="ptalks">
@@ -19,10 +22,9 @@ const sub = [p.role, p.company].filter(Boolean).join(', ');
     </ul>
   )}
   {compact && talks.length > 0 && <p class="count">{talks.length === 1 ? talks[0].title : `${talks.length} доклада`}</p>}
-  {(p.telegram || p.linkedin) && (
+  {p.telegram && (
     <div class="plinks">
-      {p.telegram && <a href={p.telegram} target="_blank" rel="noopener">Telegram</a>}
-      {p.linkedin && <a href={p.linkedin} target="_blank" rel="noopener">LinkedIn</a>}
+      <a href={p.telegram} target="_blank" rel="noopener">Telegram</a>
     </div>
   )}
 </article>

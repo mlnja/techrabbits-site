@@ -1,6 +1,7 @@
 # Люди TechRabbits: докладчики и организаторы.
 # id (ключ) используется в index.md событий: talks[].speaker: tali-despins
 # photo: путь к фотке в папке photos/ рядом (квадратная, от 400×400).
+# linkedin: ссылка на профиль; фото и имя становятся кликабельными.
 # org: true — человек в блоке «Организаторы». Докладчики собираются сами по докладам.
 
 # Организаторы
@@ -8,14 +9,22 @@ ilya-pocherk:
   name: "Ilya Pocherk"
   photo: ./photos/ilya-pocherk.jpg
   org: true
+  linkedin: "https://www.linkedin.com/in/ilya-pocherk-0397bb52/"
 maria-rosencrantz:
   name: "Maria Rosencrantz"
   photo: ./photos/maria-rosencrantz.jpg
   org: true
+  linkedin: "https://www.linkedin.com/in/mrozencrantz/"
 ekaterina-epshtein:
   name: "Ekaterina Epshtein"
   photo: ./photos/ekaterina-epshtein.jpg
   org: true
+  linkedin: "https://www.linkedin.com/in/ekaterina-epshtein-502b3412b/"
+vladimir-brustinov:
+  name: "Vladimir Brustinov"
+  photo: ./photos/vladimir-brustinov.jpg
+  org: true
+  linkedin: "https://www.linkedin.com/in/vladimir-brustinov/"
 dmitry-rubinstein:
   name: "Dmitry Rubinstein"
   photo: ./photos/dmitry-rubinstein.jpg
