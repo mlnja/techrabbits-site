@@ -140,7 +140,7 @@ const calSub = SITE.calendarId
       const pct = e.capacity ? Math.min(100, Math.round(((e.going || 0) / e.capacity) * 100)) : 0;
       const ty = typeFor(e);
       return `<article class="event${isFull ? ' full' : ''}${e.poster ? ' has-cover' : ''}" style="--tc:${ty.color}">
-        ${e.poster ? `<a class="cover" href="${esc(e.poster.replace(/=w\d+$/, '=w2000'))}" target="_blank" rel="noopener" aria-label="Афиша: ${esc(e.title)}"><img src="${esc(e.poster)}" alt="" loading="lazy"></a>` : ''}
+        ${e.poster ? `<a class="cover" href="${esc(e.poster.replace(/=w\d+$/, '=w2000'))}" target="_blank" rel="noopener" aria-label="Афиша: ${esc(e.title)}"><img class="bg" src="${esc(e.poster)}" alt="" aria-hidden="true"><img class="fg" src="${esc(e.poster)}" alt="" loading="lazy"></a>` : ''}
         <div class="date"><b>${day(s)}</b><span>${mon(s)}</span></div>
         <div>
           <span class="tpill">${ty.label}</span>
