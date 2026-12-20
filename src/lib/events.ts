@@ -62,7 +62,8 @@ export async function allSpeakers() {
 }
 
 export async function organizers() {
-  return [...(await peopleById()).values()].filter((p) => p.org);
+  return [...(await peopleById()).values()].filter((p) => p.org)
+    .sort((a, b) => a.name.split(" ").at(-1)!.localeCompare(b.name.split(" ").at(-1)!));
 }
 
 // Все фотки всех событий, свежие события первыми
