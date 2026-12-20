@@ -6,25 +6,18 @@
 # Организаторы
 ilya-pocherk:
   name: "Ilya Pocherk"
-  role: "Senior DevOps Engineer, основатель TechRabbits"
   photo: ./photos/ilya-pocherk.jpg
   org: true
 maria-rosencrantz:
   name: "Maria Rosencrantz"
-  role: "Главный организатор митапов"
-  company: "Growth Marketer, Windward"
   photo: ./photos/maria-rosencrantz.jpg
   org: true
 ekaterina-epshtein:
   name: "Ekaterina Epshtein"
-  role: "Делает всю работу на самом митапе"
-  company: "Project Manager"
   photo: ./photos/ekaterina-epshtein.jpg
   org: true
 dmitry-rubinstein:
   name: "Dmitry Rubinstein"
-  role: "Главный технический организатор"
-  company: "Software Architect"
   photo: ./photos/dmitry-rubinstein.jpg
   org: true
 

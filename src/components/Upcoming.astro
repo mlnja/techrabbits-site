@@ -139,14 +139,14 @@ const calSub = SITE.calendarId
       const isFull = !!e.capacity && (e.going || 0) >= e.capacity;
       const pct = e.capacity ? Math.min(100, Math.round(((e.going || 0) / e.capacity) * 100)) : 0;
       const ty = typeFor(e);
-      return `<article class="event${isFull ? ' full' : ''}" style="--tc:${ty.color}">
+      return `<article class="event${isFull ? ' full' : ''}${e.poster ? ' has-cover' : ''}" style="--tc:${ty.color}">
+        ${e.poster ? `<a class="cover" href="${esc(e.poster.replace(/=w\d+$/, '=w2000'))}" target="_blank" rel="noopener" aria-label="Афиша: ${esc(e.title)}"><img src="${esc(e.poster)}" alt="" loading="lazy"></a>` : ''}
         <div class="date"><b>${day(s)}</b><span>${mon(s)}</span></div>
         <div>
           <span class="tpill">${ty.label}</span>
           <h3>${esc(e.title)}</h3>
           <div class="meta"><span>${ico.clock}${full(s)}, ${time(s)}–${time(en)}</span>${e.location ? `<span>${ico.pin}${esc(e.location)}</span>` : ''}</div>
           ${e.description ? `<div class="desc md">${md(e.description)}</div>` : ''}
-          ${e.poster ? `<a class="poster" href="${esc(e.poster.replace(/=w\d+$/, '=w2000'))}" target="_blank" rel="noopener"><img src="${esc(e.poster)}" alt="Афиша: ${esc(e.title)}" loading="lazy"></a>` : ''}
         </div>
         <div class="acts">
           <button class="btn gold" type="button" data-rsvp="${esc(e.id)}" ${isFull ? 'disabled' : ''}>${isFull ? 'Мест нет' : 'Пойду!'}</button>
