@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import Gallery from '../components/Gallery.astro';
+import { allPhotos } from '../lib/events';
+import { langFromUrl, t, href } from '../i18n';
+const lang = langFromUrl(Astro.url);
+const P = t(lang).photos;
+const photos = await allPhotos();
+---
+<Base title={P.title} description={P.description}>
+  <section class="page-head">
+    <div class="wrap">
+      <div class="crumbs"><a href={href(lang, "/")}>{t(lang).events.back}</a></div>
+      <h1>{P.h1[0]}<em>{P.h1[1]}</em></h1>
+      <p class="lead">{P.lead(photos.length)}</p>
+    </div>
+  </section>
+  <section class="block" style="padding-top:48px">
+    <div class="wrap"><Gallery items={photos.map((p) => ({ src: p.src, caption: p.eventTitle, href: href(lang, `/events/${p.eventId}/`) }))} alt="TechRabbits" /></div>
+  </section>
+</Base>

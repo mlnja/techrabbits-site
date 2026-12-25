@@ -1,28 +1,51 @@
 ---
 import '../styles/global.css';
 import { SITE } from '../config';
+import { langFromUrl, t, href, stripLang } from '../i18n';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 
 interface Props { title?: string; description?: string; image?: string }
-const { title, description = SITE.description, image = '/og.png' } = Astro.props;
-const fullTitle = title ? `${title} · ${SITE.name}` : SITE.title;
+const lang = langFromUrl(Astro.url);
+const L = t(lang);
+const { title, description = L.siteDescription, image = '/og.png' } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE.name}` : L.siteTitle;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const base = stripLang(Astro.url.pathname);
+const alt = { en: new URL(href('en', base), Astro.site), ru: new URL(href('ru', base), Astro.site) };
 const ogImage = new URL(image, Astro.site);
 ---
 <!doctype html>
-<html lang="ru">
+<html lang={lang}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  {/* Русский для тех, у кого основной язык браузера/системы русский. Явный выбор в переключателе (tr-lang) важнее. */}
+  <script is:inline>
+    (function () {
+      try {
+        var p = location.pathname, onRu = p === '/ru' || p.indexOf('/ru/') === 0;
+        var want = localStorage.getItem('tr-lang');
+        if (!want) {
+          var l = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+          want = /^ru(-|$)/i.test(l) ? 'ru' : 'en';
+        }
+        if (want === 'ru' && !onRu) location.replace('/ru' + p + location.search + location.hash);
+        else if (want === 'en' && onRu && localStorage.getItem('tr-lang') === 'en') location.replace((p.slice(3) || '/') + location.search + location.hash);
+      } catch (e) {}
+    })();
+  </script>
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={canonical} />
+  <link rel="alternate" hreflang="en" href={alt.en} />
+  <link rel="alternate" hreflang="ru" href={alt.ru} />
+  <link rel="alternate" hreflang="x-default" href={alt.en} />
   <meta property="og:type" content="website" />
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={description} />
   <meta property="og:image" content={ogImage} />
-  <meta property="og:locale" content="ru_RU" />
+  <meta property="og:locale" content={L.ogLocale} />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#241712" />
   <link rel="icon" href="/favicon.ico" sizes="any" />

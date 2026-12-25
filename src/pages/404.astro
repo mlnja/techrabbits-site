@@ -1,12 +1,15 @@
 ---
 import Base from '../layouts/Base.astro';
+import { t } from '../i18n';
+const L = t('en').notFound, R = t('ru').notFound;
 ---
-<Base title="Не найдено">
+<Base title={L.title}>
   <section class="page-head" style="min-height:60vh;display:grid;place-items:center;text-align:center">
     <div class="wrap">
       <img src="/rabbits/hero.svg" alt="" width="220" height="220" style="margin:0 auto 12px" />
-      <h1>404: кролик <em>убежал</em></h1>
-      <p class="lead" style="margin-inline:auto">Такой страницы нет. Зато есть <a href="/" style="color:var(--hero-acc)">главная</a>.</p>
+      <h1>{L.h1[0]}<em>{L.h1[1]}</em></h1>
+      <p class="lead" style="margin-inline:auto">{L.lead[0]}<a href="/" style="color:var(--hero-acc)">{L.lead[1]}</a>{L.lead[2]}</p>
+      <p class="lead" lang="ru" style="margin-inline:auto">{R.lead[0]}<a href="/ru/" style="color:var(--hero-acc)">{R.lead[1]}</a>{R.lead[2]}</p>
     </div>
   </section>
 </Base>

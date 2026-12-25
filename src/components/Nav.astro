@@ -2,19 +2,37 @@
 import { SITE } from '../config';
 import Icon from './Icon.astro';
 import { allPhotos, organizers } from '../lib/events';
+import { langFromUrl, t, href, stripLang } from '../i18n';
+const lang = langFromUrl(Astro.url);
+const L = t(lang).nav;
+const base = stripLang(Astro.url.pathname);
 const hasPhotos = (await allPhotos()).length > 0;
 const hasTeam = (await organizers()).length > 0;
 ---
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="/"><img src="/mascot.png" alt="" width="34" height="34" /><span>Tech<b>Rabbits</b></span></a>
+    <a class="brand" href={href(lang, '/')}><img src="/mascot.png" alt="" width="34" height="34" /><span>Tech<b>Rabbits</b></span></a>
     <ul>
-      <li><a href="/events/">События</a></li>
-      <li><a href="/speakers/">Докладчики</a></li>
-      {hasPhotos && <li><a href="/photos/">Фото</a></li>}
-      {hasTeam && <li><a href="/#team">Команда</a></li>}
-      <li><a href={SITE.builder}>Конструктор</a></li>
+      <li><a href={href(lang, '/events/')}>{L.events}</a></li>
+      <li><a href={href(lang, '/speakers/')}>{L.speakers}</a></li>
+      {hasPhotos && <li><a href={href(lang, '/photos/')}>{L.photos}</a></li>}
+      {hasTeam && <li><a href={href(lang, '/#team')}>{L.team}</a></li>}
+      <li><a href={SITE.builder}>{L.builder}</a></li>
     </ul>
-    <a class="btn gold sm tg" href={SITE.telegram} target="_blank" rel="noopener"><Icon name="tg" />Telegram</a>
+    <div class="langsw" role="group" aria-label={L.lang}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg>
+      <a href={href('en', base)} hreflang="en" lang="en" data-lang="en" aria-current={lang === 'en' ? 'true' : undefined} title="English">EN</a>
+      <a href={href('ru', base)} hreflang="ru" lang="ru" data-lang="ru" aria-current={lang === 'ru' ? 'true' : undefined} title="Русский">RU</a>
+    </div>
+    <a class="btn gold sm tg" href={SITE.telegram} target="_blank" rel="noopener" aria-label="Telegram"><Icon name="tg" /><span>Telegram</span></a>
   </div>
 </header>
+<script is:inline>
+  document.querySelectorAll('.langsw a[data-lang]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      try { localStorage.setItem('tr-lang', a.dataset.lang); } catch (_) {}
+      e.preventDefault();
+      location.href = a.getAttribute('href') + location.hash;
+    });
+  });
+</script>

@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import EventCard from '../components/EventCard.astro';
+import { eventsSorted } from '../lib/events';
+import { langFromUrl, t, href } from '../i18n';
+const lang = langFromUrl(Astro.url);
+const E = t(lang).events;
+const events = await eventsSorted();
+---
+<Base title={E.title} description={E.description}>
+  <section class="page-head">
+    <div class="wrap">
+      <div class="crumbs"><a href={href(lang, "/")}>{E.back}</a></div>
+      <h1>{E.h1[0]}<em>{E.h1[1]}</em></h1>
+      <p class="lead">{E.lead}</p>
+    </div>
+  </section>
+  <section class="block" style="padding-top:48px">
+    <div class="wrap">{events.length ? <div class="cards">{events.map((m) => <EventCard m={m} />)}</div> : <p class="lead">{E.empty[0]}<a href={href(lang, '/#events')}>{E.empty[1]}</a>{E.empty[2]}</p>}</div>
+  </section>
+</Base>

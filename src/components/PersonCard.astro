@@ -2,6 +2,9 @@
 import { Image } from 'astro:assets';
 import type { Person } from '../lib/events';
 import { fmtDate } from '../lib/events';
+import { langFromUrl, t as tr, href } from '../i18n';
+const lang = langFromUrl(Astro.url);
+const P = tr(lang).person;
 interface Props { person: Person; talks?: { title: string; eventId: string; eventTitle: string; date: Date }[]; compact?: boolean }
 const { person: p, talks = [], compact = false } = Astro.props;
 const initials = p.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
@@ -9,7 +12,7 @@ const Wrap = p.linkedin ? 'a' : 'div';
 const sub = [p.role, p.company].filter(Boolean).join(', ');
 ---
 <article class="person" id={p.id}>
-  <Wrap class="plink" {...(p.linkedin ? { href: p.linkedin, target: '_blank', rel: 'noopener', title: `${p.name} в LinkedIn` } : {})}>
+  <Wrap class="plink" {...(p.linkedin ? { href: p.linkedin, target: '_blank', rel: 'noopener', title: P.linkedin(p.name) } : {})}>
     <div class="ava">
       {p.photo ? <Image src={p.photo} alt={p.name} widths={[240, 400]} sizes="200px" loading="lazy" /> : <span>{initials}</span>}
     </div>
@@ -18,10 +21,10 @@ const sub = [p.role, p.company].filter(Boolean).join(', ');
   {sub && <p class="role">{sub}</p>}
   {!compact && talks.length > 0 && (
     <ul class="ptalks">
-      {talks.map((t) => <li><a href={`/events/${t.eventId}/`}>{t.title}</a><span>{t.eventTitle} · {fmtDate(t.date)}</span></li>)}
+      {talks.map((t) => <li><a href={href(lang, `/events/${t.eventId}/`)}>{t.title}</a><span>{t.eventTitle} · {fmtDate(t.date, lang)}</span></li>)}
     </ul>
   )}
-  {compact && talks.length > 0 && <p class="count">{talks.length === 1 ? talks[0].title : `${talks.length} доклада`}</p>}
+  {compact && talks.length > 0 && <p class="count">{talks.length === 1 ? talks[0].title : P.talks(talks.length)}</p>}
   {p.telegram && (
     <div class="plinks">
       <a href={p.telegram} target="_blank" rel="noopener">Telegram</a>

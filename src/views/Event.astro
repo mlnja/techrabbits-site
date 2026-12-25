@@ -1,0 +1,91 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Gallery from '../components/Gallery.astro';
+import JoinBand from '../components/JoinBand.astro';
+import { typeOf } from '../config';
+import { photosFor, fmtDate, peopleById, talkSpeakerIds } from '../lib/events';
+
+import type { CollectionEntry } from 'astro:content';
+import { langFromUrl, t as tr, href } from '../i18n';
+interface Props { m: CollectionEntry<'events'> }
+const { m } = Astro.props;
+const lang = langFromUrl(Astro.url);
+const L = tr(lang).event;
+const { Content } = await render(m);
+const people = await peopleById();
+const photos = photosFor(m.id);
+const coverSrc = m.data.cover ?? photos[0];
+const og = coverSrc ? (await getImage({ src: coverSrc, width: 1200, format: 'jpg' })).src : undefined;
+const d = m.data;
+const t = typeOf(d.type);
+const talksTitle = d.type === 'concert' ? L.program : L.talks;
+const who = (ids: string[]) => ids.map((id) => people.get(id) ?? { id, name: id, org: false });
+---
+<Base title={d.title} description={d.summary} image={og}>
+  <section class="page-head">
+    <div class="wrap">
+      <div class="crumbs"><a href={href(lang, "/events/")}>{L.back}</a></div>
+      <span class="type-pill" style={`--tc:${t.color}`}>{t.label[lang]}</span>
+      <h1>{d.title}</h1>
+      {d.summary && <p class="lead">{d.summary}</p>}
+      <div class="meta">
+        <span><b>{fmtDate(d.date, lang)}</b></span>
+        <span>{d.city}{d.venue && `, ${d.venue}`}</span>
+        {d.attendees && <span><b>{d.attendees}</b> {L.attendees}</span>}
+        {photos.length > 0 && <span><b>{photos.length}</b> {L.photos}</span>}
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="meetup">
+      <div class="prose"><Content /></div>
+      {d.talks.length > 0 && (
+        <aside>
+          <h2>{talksTitle}</h2>
+          <ul class="talks">
+            {d.talks.map((tk) => {
+              const sp = who(talkSpeakerIds(tk));
+              return (
+                <li>
+                  <b>{tk.title}</b>
+                  {tk.note && <span>{tk.note}</span>}
+                  {sp.length > 0 && (
+                    <div class="who">
+                      {sp.map((p) => (
+                        <a href={href(lang, `/speakers/#${p.id}`)}>
+                          {'photo' in p && p.photo ? <Image src={p.photo} alt="" width={56} height={56} /> : <i>{p.name[0]}</i>}
+                          <span>{p.name}{'role' in p && p.role && <small>{p.role}</small>}</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                  {(tk.slides || tk.video) && (
+                    <div class="links">
+                      {tk.slides && <a href={tk.slides} target="_blank" rel="noopener">{L.slides}</a>}
+                      {tk.video && <a href={tk.video} target="_blank" rel="noopener">{L.video}</a>}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+      )}
+    </div>
+
+    {photos.length > 0 && (
+      <section class="block" style="padding-top:24px">
+        <div class="sec-head">
+          <div><p class="eyebrow">{L.phEyebrow}</p><h2>{L.phTitle}</h2></div>
+          {d.album && <a class="link-more" href={d.album} target="_blank" rel="noopener">{L.album}</a>}
+        </div>
+        <Gallery items={photos.map((src) => ({ src }))} alt={d.title} />
+      </section>
+    )}
+
+    <section class="block" style="padding-top:0"><JoinBand /></section>
+  </div>
+</Base>

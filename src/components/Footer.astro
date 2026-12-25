@@ -1,18 +1,21 @@
 ---
 import { SITE } from '../config';
 import { allPhotos } from '../lib/events';
+import { langFromUrl, t, href } from '../i18n';
+const lang = langFromUrl(Astro.url);
+const L = t(lang);
 const hasPhotos = (await allPhotos()).length > 0;
 ---
 <footer class="site">
   <div class="wrap">
-    <div>© {new Date().getFullYear()} TechRabbits. Русскоязычный хай-тек Израиля.</div>
+    <div>© {new Date().getFullYear()} TechRabbits. {L.footer.tagline}</div>
     <nav>
-      <a href="/events/">События</a>
-      <a href="/speakers/">Докладчики</a>
-      {hasPhotos && <a href="/photos/">Фото</a>}
-      <a href={SITE.builder}>Собери кролика</a>
+      <a href={href(lang, '/events/')}>{L.nav.events}</a>
+      <a href={href(lang, '/speakers/')}>{L.nav.speakers}</a>
+      {hasPhotos && <a href={href(lang, '/photos/')}>{L.nav.photos}</a>}
+      <a href={SITE.builder}>{L.footer.builder}</a>
       <a href={SITE.telegram} target="_blank" rel="noopener">Telegram</a>
-      <a href={SITE.contact} target="_blank" rel="noopener">Связаться</a>
+      <a href={SITE.contact} target="_blank" rel="noopener">{L.footer.contact}</a>
     </nav>
   </div>
 </footer>

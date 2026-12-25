@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import PersonCard from '../components/PersonCard.astro';
+import { SITE } from '../config';
+import { allSpeakers } from '../lib/events';
+import { langFromUrl, t, href } from '../i18n';
+const lang = langFromUrl(Astro.url);
+const S = t(lang).speakers;
+const speakers = await allSpeakers();
+---
+<Base title={S.title} description={S.description}>
+  <section class="page-head">
+    <div class="wrap">
+      <div class="crumbs"><a href={href(lang, "/")}>{t(lang).events.back}</a></div>
+      <h1>{S.h1[0]}<em>{S.h1[1]}</em></h1>
+      <p class="lead">{S.lead[0]}<a href={SITE.contact} target="_blank" rel="noopener" style="color:var(--hero-acc)">{S.lead[1]}</a>{S.lead[2]}</p>
+    </div>
+  </section>
+  <section class="block" style="padding-top:48px">
+    <div class="wrap"><div class="people wide">{speakers.map((s) => <PersonCard person={s.person} talks={s.talks} />)}</div></div>
+  </section>
+</Base>

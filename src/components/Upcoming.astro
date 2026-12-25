@@ -1,43 +1,46 @@
 ---
 import { SITE, RSVP_FIELDS } from '../config';
+import { langFromUrl, t } from '../i18n';
+const lang = langFromUrl(Astro.url);
+const U = t(lang).upcoming;
 const calSub = SITE.calendarId
   ? `https://calendar.google.com/calendar/u/0?cid=${Buffer.from(SITE.calendarId).toString('base64').replace(/=+$/, '')}`
   : '';
 ---
 <div class="events" id="ev-list" aria-live="polite">
-  <div class="events-loading">Загружаем расписание…</div>
+  <div class="events-loading">{U.loading}</div>
 </div>
 {calSub && (
-  <p class="subscribe">Не хочешь пропускать? <a href={calSub} target="_blank" rel="noopener">Подпишись на календарь митапов</a>, и новые встречи сами появятся у тебя в Google Календаре.</p>
+  <p class="subscribe">{U.subscribe[0]}<a href={calSub} target="_blank" rel="noopener">{U.subscribe[1]}</a>{U.subscribe[2]}</p>
 )}
 
 <dialog class="rsvp" id="rsvp">
   <img class="rsvp-poster" id="rsvp-poster" alt="" hidden />
   <div class="rsvp-head">
-    <p class="eyebrow">Регистрация</p>
+    <p class="eyebrow">{U.reg}</p>
     <h2 id="rsvp-title"></h2>
     <p id="rsvp-when"></p>
-    <button class="close" type="button" data-close aria-label="Закрыть">✕</button>
+    <button class="close" type="button" data-close aria-label={U.close}>✕</button>
   </div>
   <form id="rsvp-form" novalidate>
     {RSVP_FIELDS.map((f) => (
       f.type === 'checkbox' ? (
         <div class="field check">
           <input type="checkbox" id={`f-${f.key}`} name={f.key} />
-          <label for={`f-${f.key}`}>{f.label}</label>
+          <label for={`f-${f.key}`}>{f.label[lang]}</label>
         </div>
       ) : (
         <div class="field">
-          <label for={`f-${f.key}`}>{f.label}{f.required && <i> *</i>}</label>
+          <label for={`f-${f.key}`}>{f.label[lang]}{f.required && <i> *</i>}</label>
           {f.type === 'select' ? (
             <select id={`f-${f.key}`} name={f.key} required={f.required}>
-              <option value="">Выбери</option>
-              {f.options?.map((o) => <option>{o}</option>)}
+              <option value="">{U.choose}</option>
+              {f.options?.map((o) => <option value={o.value}>{lang === 'ru' ? (o.ru ?? o.value) : o.value}</option>)}
             </select>
           ) : f.type === 'textarea' ? (
-            <textarea id={`f-${f.key}`} name={f.key} required={f.required} placeholder={f.placeholder} maxlength="1000"></textarea>
+            <textarea id={`f-${f.key}`} name={f.key} required={f.required} placeholder={f.placeholder?.[lang]} maxlength="1000"></textarea>
           ) : (
-            <input id={`f-${f.key}`} name={f.key} type={f.type} required={f.required} placeholder={f.placeholder} maxlength="200"
+            <input id={`f-${f.key}`} name={f.key} type={f.type} required={f.required} placeholder={f.placeholder?.[lang]} maxlength="200"
               autocomplete={f.type === 'email' ? 'email' : f.key === 'name' ? 'name' : 'off'} />
           )}
         </div>
@@ -45,16 +48,16 @@ const calSub = SITE.calendarId
     ))}
     <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
     <p class="err" id="rsvp-err" role="alert"></p>
-    <button class="btn gold" type="submit" id="rsvp-submit">Зарегистрироваться</button>
-    <p class="fine">Мы добавим тебя гостем в событие Google Календаря, приглашение придёт на email. Данные видят только организаторы.</p>
+    <button class="btn gold" type="submit" id="rsvp-submit">{U.submit}</button>
+    <p class="fine">{U.fine}</p>
   </form>
   <div class="rsvp-done" id="rsvp-done" hidden>
     <img src="/rabbits/hero.svg" alt="" />
-    <h3>Ты в списке!</h3>
-    <p id="rsvp-done-text">Приглашение уже летит на почту. До встречи!</p>
+    <h3>{U.doneTitle}</h3>
+    <p id="rsvp-done-text">{U.doneText}</p>
     <div class="row">
-      <a class="btn gold" id="rsvp-gcal" target="_blank" rel="noopener">Добавить в Google Календарь</a>
-      <button class="btn" type="button" data-close>Закрыть</button>
+      <a class="btn gold" id="rsvp-gcal" target="_blank" rel="noopener">{U.addGcal}</a>
+      <button class="btn" type="button" data-close>{U.close}</button>
     </div>
   </div>
 </dialog>
@@ -62,6 +65,10 @@ const calSub = SITE.calendarId
 <script>
   import { SITE, RSVP_FIELDS, EVENT_TYPES } from '../config';
   import { DEMO_EVENTS } from '../data/demo-events';
+  import { DICT, type Lang } from '../i18n';
+  const lang: Lang = document.documentElement.lang === 'ru' ? 'ru' : 'en';
+  const U = DICT[lang].upcoming;
+  const LOC = lang === 'ru' ? 'ru-RU' : 'en-GB';
 
   type Ev = { id: string; type?: string; poster?: string; title: string; start: string; end: string; location?: string; description?: string; going?: number; capacity?: number };
 
@@ -93,10 +100,10 @@ const calSub = SITE.calendarId
     flush();
     return out.join('');
   };
-  const day = (d: Date) => new Intl.DateTimeFormat('ru-RU', { day: 'numeric', timeZone: TZ }).format(d);
-  const mon = (d: Date) => new Intl.DateTimeFormat('ru-RU', { month: 'short', timeZone: TZ }).format(d).replace('.', '');
-  const full = (d: Date) => new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(d);
-  const time = (d: Date) => new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(d);
+  const day = (d: Date) => new Intl.DateTimeFormat(LOC, { day: 'numeric', timeZone: TZ }).format(d);
+  const mon = (d: Date) => new Intl.DateTimeFormat(LOC, { month: 'short', timeZone: TZ }).format(d).replace('.', '');
+  const full = (d: Date) => new Intl.DateTimeFormat(LOC, { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ }).format(d);
+  const time = (d: Date) => new Intl.DateTimeFormat(LOC, { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(d);
   const gstamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]|\.\d{3}/g, '');
   const gcal = (e: Ev) =>
     'https://calendar.google.com/calendar/render?action=TEMPLATE' +
@@ -127,11 +134,11 @@ const calSub = SITE.calendarId
         events = j.events || [];
       }
     } catch {
-      box.innerHTML = `<div class="events-empty">Не получилось загрузить расписание. Свежие анонсы всегда есть в <a href="${SITE.telegram}">Telegram</a>.</div>`;
+      box.innerHTML = `<div class="events-empty">${U.loadError} <a href="${SITE.telegram}">Telegram</a>.</div>`;
       return;
     }
     if (!events.length) {
-      box.innerHTML = `<div class="events-empty"><img src="/rabbits/hero.svg" alt=""><b>Следующее событие уже готовим.</b><br>Анонс первым делом появится в <a href="${SITE.telegram}">Telegram</a>.</div>`;
+      box.innerHTML = `<div class="events-empty"><img src="/rabbits/hero.svg" alt=""><b>${U.empty}</b><br>${U.emptyText} <a href="${SITE.telegram}">Telegram</a>.</div>`;
       return;
     }
     box.innerHTML = events.map((e) => {
@@ -140,17 +147,17 @@ const calSub = SITE.calendarId
       const pct = e.capacity ? Math.min(100, Math.round(((e.going || 0) / e.capacity) * 100)) : 0;
       const ty = typeFor(e);
       return `<article class="event${isFull ? ' full' : ''}${e.poster ? ' has-cover' : ''}" style="--tc:${ty.color}">
-        ${e.poster ? `<a class="cover" href="${esc(e.poster.replace(/=w\d+$/, '=w2000'))}" target="_blank" rel="noopener" aria-label="Афиша: ${esc(e.title)}"><img class="bg" src="${esc(e.poster)}" alt="" aria-hidden="true"><img class="fg" src="${esc(e.poster)}" alt="" loading="lazy"></a>` : ''}
+        ${e.poster ? `<a class="cover" href="${esc(e.poster.replace(/=w\d+$/, '=w2000'))}" target="_blank" rel="noopener" aria-label="${U.posterAria}${esc(e.title)}"><img class="bg" src="${esc(e.poster)}" alt="" aria-hidden="true"><img class="fg" src="${esc(e.poster)}" alt="" loading="lazy"></a>` : ''}
         <div class="date"><b>${day(s)}</b><span>${mon(s)}</span></div>
         <div>
-          <span class="tpill">${ty.label}</span>
+          <span class="tpill">${ty.label[lang]}</span>
           <h3>${esc(e.title)}</h3>
           <div class="meta"><span>${ico.clock}${full(s)}, ${time(s)}–${time(en)}</span>${e.location ? `<span>${ico.pin}${esc(e.location)}</span>` : ''}</div>
           ${e.description ? `<div class="desc md">${md(e.description)}</div>` : ''}
         </div>
         <div class="acts">
-          <button class="btn gold" type="button" data-rsvp="${esc(e.id)}" ${isFull ? 'disabled' : ''}>${isFull ? 'Мест нет' : 'Пойду!'}</button>
-          ${e.capacity ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="going">${e.going || 0} из ${e.capacity} мест</div>` : e.going ? `<div class="going">Идут ${e.going}</div>` : ''}
+          <button class="btn gold" type="button" data-rsvp="${esc(e.id)}" ${isFull ? 'disabled' : ''}>${isFull ? U.full : U.go}</button>
+          ${e.capacity ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="going">${U.seats(e.going || 0, e.capacity)}</div>` : e.going ? `<div class="going">${U.going(e.going)}</div>` : ''}
         </div>
       </article>`;
     }).join('');
@@ -184,7 +191,7 @@ const calSub = SITE.calendarId
     const err = $('rsvp-err');
     if (!form.checkValidity()) {
       const bad = form.querySelector<HTMLInputElement>(':invalid');
-      err.textContent = bad?.type === 'email' && bad.value ? 'Проверь email.' : 'Заполни обязательные поля.';
+      err.textContent = bad?.type === 'email' && bad.value ? U.badEmail : U.required;
       bad?.focus();
       return;
     }
@@ -194,7 +201,7 @@ const calSub = SITE.calendarId
       fields[f.key] = f.type === 'checkbox' ? (el.checked ? 'yes' : '') : el.value.trim();
     }
     const btn = $('rsvp-submit') as HTMLButtonElement;
-    btn.disabled = true; btn.textContent = 'Отправляем…'; err.textContent = '';
+    btn.disabled = true; btn.textContent = U.sending; err.textContent = '';
     try {
       let res: { ok: boolean; status?: string; error?: string };
       if (demo) { await new Promise((r) => setTimeout(r, 600)); res = { ok: true, status: 'added' }; }
@@ -205,19 +212,19 @@ const calSub = SITE.calendarId
         });
         res = await r.json();
       }
-      if (!res.ok) throw new Error(res.error || 'Что-то пошло не так');
+      if (!res.ok) throw new Error(res.error || U.failed);
       localStorage.setItem('tr-rsvp', JSON.stringify({ name: fields.name, email: fields.email, telegram: fields.telegram, company: fields.company }));
       $('rsvp-done-text').textContent = res.status === 'already'
-        ? 'Ты уже зарегистрирован(а) на это событие. Приглашение должно быть у тебя в календаре.'
-        : demo ? 'Это демо-режим: регистрация никуда не ушла. С настоящим календарём здесь придёт приглашение на почту.'
-        : 'Приглашение уже летит на почту и появится в твоём Google Календаре. До встречи!';
+        ? U.already
+        : demo ? U.demo
+        : U.added;
       ($('rsvp-gcal') as HTMLAnchorElement).href = gcal(current);
       form.hidden = true; $('rsvp-done').hidden = false;
       if (res.status === 'added') { current.going = (current.going || 0) + 1; }
     } catch (e) {
-      err.textContent = (e as Error).message || 'Не получилось отправить. Попробуй ещё раз.';
+      err.textContent = (e as Error).message || U.retry;
     } finally {
-      btn.disabled = false; btn.textContent = 'Зарегистрироваться';
+      btn.disabled = false; btn.textContent = U.submit;
     }
   });
   dlg.addEventListener('close', () => { if (!$('rsvp-done').hidden) load(); });

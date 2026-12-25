@@ -26,8 +26,12 @@ export async function eventsSorted() {
   return (await allEvents()).filter((e) => e.data.date.getTime() <= now);
 }
 
-const fmt = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jerusalem' });
-export const fmtDate = (d: Date) => fmt.format(d).replace(' г.', '');
+const fmts = new Map<string, Intl.DateTimeFormat>();
+export const fmtDate = (d: Date, lang: 'en' | 'ru' = 'en') => {
+  const loc = lang === 'ru' ? 'ru-RU' : 'en-GB';
+  if (!fmts.has(loc)) fmts.set(loc, new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jerusalem' }));
+  return fmts.get(loc)!.format(d).replace(' г.', '');
+};
 
 export type Person = {
   id: string;
@@ -71,3 +75,6 @@ export async function allPhotos() {
   const events = await eventsSorted();
   return events.flatMap((e) => photosFor(e.id).map((p) => ({ src: p, eventId: e.id, eventTitle: e.data.title, date: e.data.date })));
 }
+
+// Пути страниц событий для getStaticPaths (src/pages/events/[slug].astro и src/pages/ru/events/[slug].astro)
+export const eventPaths = async () => (await allEvents()).map((m) => ({ params: { slug: m.id }, props: { m } }));
