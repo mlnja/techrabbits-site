@@ -17,7 +17,7 @@ const calSub = SITE.calendarId
 <dialog class="rsvp" id="rsvp">
   <img class="rsvp-poster" id="rsvp-poster" alt="" hidden />
   <div class="rsvp-head">
-    <p class="eyebrow">{U.reg}</p>
+    <p class="eyebrow" id="rsvp-eyebrow">{U.reg}</p>
     <h2 id="rsvp-title"></h2>
     <p id="rsvp-when"></p>
     <button class="close" type="button" data-close aria-label={U.close}>✕</button>
@@ -49,11 +49,11 @@ const calSub = SITE.calendarId
     <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
     <p class="err" id="rsvp-err" role="alert"></p>
     <button class="btn gold" type="submit" id="rsvp-submit">{U.submit}</button>
-    <p class="fine">{U.fine}</p>
+    <p class="fine" id="rsvp-fine">{U.fine}</p>
   </form>
   <div class="rsvp-done" id="rsvp-done" hidden>
     <img src="/rabbits/hero.svg" alt="" />
-    <h3>{U.doneTitle}</h3>
+    <h3 id="rsvp-done-title">{U.doneTitle}</h3>
     <p id="rsvp-done-text">{U.doneText}</p>
     <div class="row">
       <a class="btn gold" id="rsvp-gcal" target="_blank" rel="noopener">{U.addGcal}</a>
@@ -70,7 +70,7 @@ const calSub = SITE.calendarId
   const U = DICT[lang].upcoming;
   const LOC = lang === 'ru' ? 'ru-RU' : 'en-GB';
 
-  type Ev = { id: string; type?: string; poster?: string; title: string; start: string; end: string; location?: string; description?: string; going?: number; capacity?: number };
+  type Ev = { id: string; type?: string; poster?: string; title: string; start: string; end: string; location?: string; description?: string; going?: number; capacity?: number; rsvp?: 'open' | 'closed' | 'waitlist' | 'started' };
 
   const TZ = 'Asia/Jerusalem';
   const $ = (id: string) => document.getElementById(id)!;
@@ -122,6 +122,8 @@ const calSub = SITE.calendarId
   };
   const demo = !SITE.appsScriptUrl;
   let events: Ev[] = [];
+  // Режим записи приходит из скрипта (теги #closed / #waitlist); начавшееся событие закрыто в любом случае
+  const modeOf = (e: Ev) => (new Date(e.start).getTime() <= Date.now() ? 'started' : e.rsvp || 'open');
   let current: Ev | null = null;
 
   async function load() {
@@ -143,10 +145,12 @@ const calSub = SITE.calendarId
     }
     box.innerHTML = events.map((e) => {
       const s = new Date(e.start), en = new Date(e.end);
-      const isFull = !!e.capacity && (e.going || 0) >= e.capacity;
+      const mode = modeOf(e);
+      const isFull = mode === 'open' && !!e.capacity && (e.going || 0) >= e.capacity;
+      const shut = mode === 'closed' || mode === 'started';
       const pct = e.capacity ? Math.min(100, Math.round(((e.going || 0) / e.capacity) * 100)) : 0;
       const ty = typeFor(e);
-      return `<article class="event${isFull ? ' full' : ''}${e.poster ? ' has-cover' : ''}" style="--tc:${ty.color}">
+      return `<article class="event${isFull || shut ? ' full' : ''}${e.poster ? ' has-cover' : ''}" style="--tc:${ty.color}">
         ${e.poster ? `<a class="cover" href="${esc(e.poster.replace(/=w\d+$/, '=w2000'))}" target="_blank" rel="noopener" aria-label="${U.posterAria}${esc(e.title)}"><img class="bg" src="${esc(e.poster)}" alt="" aria-hidden="true"><img class="fg" src="${esc(e.poster)}" alt="" loading="lazy"></a>` : ''}
         <div class="date"><b>${day(s)}</b><span>${mon(s)}</span></div>
         <div>
@@ -156,8 +160,8 @@ const calSub = SITE.calendarId
           ${e.description ? `<div class="desc md">${md(e.description)}</div>` : ''}
         </div>
         <div class="acts">
-          <button class="btn gold" type="button" data-rsvp="${esc(e.id)}" ${isFull ? 'disabled' : ''}>${isFull ? U.full : U.go}</button>
-          ${e.capacity ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="going">${U.seats(e.going || 0, e.capacity)}</div>` : e.going ? `<div class="going">${U.going(e.going)}</div>` : ''}
+          <button class="btn gold" type="button" data-rsvp="${esc(e.id)}" ${isFull || shut ? 'disabled' : ''}>${shut ? U.closed : mode === 'waitlist' ? U.waitlistBtn : isFull ? U.full : U.go}</button>
+          ${mode === 'waitlist' ? `<div class="going">${U.waitlistNote}</div>` : shut ? '' : e.capacity ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="going">${U.seats(e.going || 0, e.capacity)}</div>` : e.going ? `<div class="going">${U.going(e.going)}</div>` : ''}
         </div>
       </article>`;
     }).join('');
@@ -177,6 +181,10 @@ const calSub = SITE.calendarId
       const pimg = $('rsvp-poster') as HTMLImageElement;
       if (current.poster) { pimg.src = current.poster; pimg.hidden = false; } else { pimg.removeAttribute('src'); pimg.hidden = true; }
       $('rsvp-when').textContent = `${full(s)}, ${time(s)}${current.location ? ' · ' + current.location : ''}`;
+      const wl = modeOf(current) === 'waitlist';
+      $('rsvp-eyebrow').textContent = wl ? U.waitlist : U.reg;
+      $('rsvp-fine').textContent = wl ? U.waitlistFine : U.fine;
+      $('rsvp-submit').textContent = wl ? U.waitlistSubmit : U.submit;
       form.hidden = false; $('rsvp-done').hidden = true; $('rsvp-err').textContent = '';
       try { const saved = JSON.parse(localStorage.getItem('tr-rsvp') || '{}'); for (const [k, v] of Object.entries(saved)) { const el = form.elements.namedItem(k) as HTMLInputElement | null; if (el && el.type !== 'checkbox') el.value = String(v); } } catch {}
       dlg.showModal();
@@ -212,10 +220,15 @@ const calSub = SITE.calendarId
         });
         res = await r.json();
       }
-      if (!res.ok) throw new Error(res.error || U.failed);
+      if (!res.ok) throw new Error(res.status === 'closed' || res.status === 'started' ? U.errClosed : res.status === 'full' ? U.errFull : res.error || U.failed);
+      const wl = res.status === 'waitlist' || res.status === 'already_waitlist';
       localStorage.setItem('tr-rsvp', JSON.stringify({ name: fields.name, email: fields.email, telegram: fields.telegram, company: fields.company }));
+      $('rsvp-done-title').textContent = wl ? U.wlDoneTitle : U.doneTitle;
+      $('rsvp-gcal').hidden = wl;
       $('rsvp-done-text').textContent = res.status === 'already'
         ? U.already
+        : res.status === 'already_waitlist' ? U.wlAlready
+        : res.status === 'waitlist' ? U.wlDone
         : demo ? U.demo
         : U.added;
       ($('rsvp-gcal') as HTMLAnchorElement).href = gcal(current);
@@ -224,7 +237,7 @@ const calSub = SITE.calendarId
     } catch (e) {
       err.textContent = (e as Error).message || U.retry;
     } finally {
-      btn.disabled = false; btn.textContent = U.submit;
+      btn.disabled = false; btn.textContent = current && modeOf(current) === 'waitlist' ? U.waitlistSubmit : U.submit;
     }
   });
   dlg.addEventListener('close', () => { if (!$('rsvp-done').hidden) load(); });

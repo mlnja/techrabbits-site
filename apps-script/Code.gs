@@ -14,6 +14,9 @@ const SHEET_ID = '';                // ID Google Таблицы (из её ад�
 const DAYS_AHEAD = 180;             // насколько вперёд показывать события
 const SEND_INVITES = true;          // слать гостю приглашение из календаря на email
 const HIDE_TAGS = ['#hide', '#скрыть']; // событие с таким словом в описании не показывается на сайте
+const CLOSED_TAGS = ['#closed', '#закрыто'];      // запись закрыта заранее (событие на сайте остаётся)
+const WAITLIST_TAGS = ['#waitlist', '#вейтлист']; // запись только в лист ожидания: строка в таблице со Status = Waitlist, без приглашения
+// После начала события запись закрывается сама.
 // Служебные строки в описании события (на сайте не показываются):
 //   «Capacity: 120» (или «Мест: 120») — лимит регистраций
 //   «Type: picnic»  (или «Тип: пикник») — тип: meetup, collab, pub, concert, picnic. Без неё тип угадывается по названию.
@@ -74,11 +77,19 @@ function listEvents_() {
         poster: posterOf_(ev),
         capacity: d.capacity,
         going: countGoing_(ev),
+        rsvp: rsvpMode_(ev, d), // open | closed | waitlist | started
       };
     });
 
   cache.put('events', JSON.stringify(events), 60);
   return events;
+}
+
+function rsvpMode_(ev, d) {
+  if (new Date(ev.start.dateTime || ev.start.date) <= new Date()) return 'started';
+  if (d.closed) return 'closed';
+  if (d.waitlist) return 'waitlist';
+  return 'open';
 }
 
 function parseDescription_(html) {
@@ -95,6 +106,8 @@ function parseDescription_(html) {
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
   let capacity = null;
   let type = '';
+  const closed = hasTag_(text, CLOSED_TAGS), waitlist = hasTag_(text, WAITLIST_TAGS);
+  text = stripTags_(text, CLOSED_TAGS.concat(WAITLIST_TAGS));
   text = text.split('\n').filter((line) => {
     const m = line.match(/^\s*(мест|capacity|seats)\s*:\s*(\d+)/i);
     if (m) { capacity = Number(m[2]); return false; }
@@ -102,7 +115,7 @@ function parseDescription_(html) {
     if (t) { type = t[2].trim().toLowerCase(); return false; }
     return !hidden_(line);
   }).join('\n').trim();
-  return { text, capacity, type };
+  return { text, capacity, type, closed, waitlist };
 }
 
 function countGoing_(ev) {
@@ -120,13 +133,30 @@ function rsvp_(eventId, fields, labels) {
   let ev;
   try { ev = Calendar.Events.get(CALENDAR_ID, eventId); } catch (err) { return { ok: false, error: 'Событие не найдено' }; }
   if (ev.status === 'cancelled') return { ok: false, error: 'Это событие отменено' };
-  if (new Date(ev.end.dateTime || ev.end.date) < new Date()) return { ok: false, error: 'Это событие уже прошло' };
+  const d = parseDescription_(ev.description);
+  const mode = rsvpMode_(ev, d);
+  if (mode === 'started') return { ok: false, error: 'closed', status: 'started' };
+  if (mode === 'closed') return { ok: false, error: 'closed', status: 'closed' };
 
   const attendees = ev.attendees || [];
   if (attendees.some((a) => String(a.email).toLowerCase() === email)) return { ok: true, status: 'already' };
 
-  const { capacity } = parseDescription_(ev.description);
-  if (capacity && countGoing_(ev) >= capacity) return { ok: false, error: 'Все места уже заняты 😔 Следи за анонсами в Telegram.' };
+  // колонки в таблице на английском: sheet-названия полей из src/config.ts («Full name», «Email»…)
+  const clean = {};
+  Object.keys(fields).forEach((k) => {
+    const col = clean_(labels[k], 100) || k;
+    clean[col] = k === 'email' ? email : clean_(fields[k], 1000);
+  });
+
+  if (mode === 'waitlist') {
+    const emailCol = clean_(labels.email, 100) || 'email';
+    if (inWaitlist_(ev, emailCol, email)) return { ok: true, status: 'already_waitlist' };
+    clean.Status = 'Waitlist';
+    appendRow_(ev, clean);
+    return { ok: true, status: 'waitlist' };
+  }
+
+  if (d.capacity && countGoing_(ev) >= d.capacity) return { ok: false, error: 'full', status: 'full' };
 
   attendees.push({ email: email, displayName: name, responseStatus: 'accepted' });
   Calendar.Events.patch(
@@ -135,12 +165,7 @@ function rsvp_(eventId, fields, labels) {
     { sendUpdates: SEND_INVITES ? 'all' : 'none' }
   );
 
-  // колонки в таблице на английском: sheet-названия полей из src/config.ts («Full name», «Email»…)
-  const clean = {};
-  Object.keys(fields).forEach((k) => {
-    const col = clean_(labels[k], 100) || k;
-    clean[col] = k === 'email' ? email : clean_(fields[k], 1000);
-  });
+  clean.Status = 'Registered';
   appendRow_(ev, clean);
 
   CacheService.getScriptCache().remove('events');
@@ -174,6 +199,16 @@ function appendRow_(ev, fields) {
   sh.appendRow(row);
 }
 
+function inWaitlist_(ev, emailCol, email) {
+  const ss = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  const sh = findEventSheet_(ss, ev.id);
+  if (!sh || sh.getLastRow() < 2) return false;
+  const rows = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues();
+  const e = rows[0].map(String).indexOf(emailCol), st = rows[0].map(String).indexOf('Status');
+  if (e < 0 || st < 0) return false;
+  return rows.slice(1).some((r) => String(r[e]).toLowerCase() === email && String(r[st]) === 'Waitlist');
+}
+
 function findEventSheet_(ss, eventId) {
   return ss.getSheets().find((sh) => sh.getRange('A1').getNote() === 'event:' + eventId) || null;
 }
@@ -200,6 +235,8 @@ function posterOf_(ev) {
 }
 
 // ===== Утилиты =====
+function hasTag_(text, tags) { const t = String(text || '').toLowerCase(); return tags.some((tag) => new RegExp(tag + '(?![\\wа-яё])', 'i').test(t)); }
+function stripTags_(text, tags) { return tags.reduce((t, tag) => t.replace(new RegExp('[ \\t]*' + tag + '(?![\\wа-яё])', 'gi'), ''), text); }
 function hidden_(text) { const t = String(text || '').toLowerCase(); return HIDE_TAGS.some((tag) => t.includes(tag)); }
 function clean_(v, max) { return String(v == null ? '' : v).trim().slice(0, max); }
 function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
