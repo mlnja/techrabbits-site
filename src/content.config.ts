@@ -41,6 +41,7 @@ const people = defineCollection({
       company: z.string().optional(),
       photo: image().optional(),
       org: z.boolean().default(false),
+      speaker: z.boolean().default(false), // показывать в докладчиках даже без доклада в событиях
       telegram: z.string().url().optional(),
       linkedin: z.string().url().optional(),
     }),

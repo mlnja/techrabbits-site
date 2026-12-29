@@ -2,6 +2,7 @@
 # id (ключ) используется в index.md событий: talks[].speaker: tali-despins
 # photo: путь к фотке в папке photos/ рядом (квадратная, от 400×400).
 # linkedin: ссылка на профиль; фото и имя становятся кликабельными.
+# speaker: true — показывать в «Докладчиках», даже если доклада в событиях нет.
 # org: true — человек в блоке «Организаторы». Докладчики собираются сами по докладам.
 
 # Организаторы
@@ -37,6 +38,7 @@ tali-despins:
   role: "AI Consultant, Claude Ambassador"
   company: "PIKE Technologies"
   photo: ./photos/tali-despins.jpg
+  speaker: true # пока без доклада, но в списке докладчиков
 elad-rom:
   name: "Elad Rom"
   role: "Director of Applications & Automations"

@@ -1,8 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import type { Person } from '../lib/events';
-import { fmtDate } from '../lib/events';
-import { langFromUrl, t as tr, href } from '../i18n';
+import { langFromUrl, t as tr } from '../i18n';
 const lang = langFromUrl(Astro.url);
 const P = tr(lang).person;
 interface Props { person: Person; talks?: { title: string; eventId: string; eventTitle: string; date: Date }[]; compact?: boolean }
@@ -19,12 +18,6 @@ const sub = [p.role, p.company].filter(Boolean).join(', ');
     <h3>{p.name}{p.linkedin && <svg class="in" viewBox="0 0 24 24" aria-label="LinkedIn"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>}</h3>
   </Wrap>
   {sub && <p class="role">{sub}</p>}
-  {!compact && talks.length > 0 && (
-    <ul class="ptalks">
-      {talks.map((t) => <li><a href={href(lang, `/events/${t.eventId}/`)}>{t.title}</a><span>{t.eventTitle} · {fmtDate(t.date, lang)}</span></li>)}
-    </ul>
-  )}
-  {compact && talks.length > 0 && <p class="count">{talks.length === 1 ? talks[0].title : P.talks(talks.length)}</p>}
   {p.telegram && (
     <div class="plinks">
       <a href={p.telegram} target="_blank" rel="noopener">Telegram</a>

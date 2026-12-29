@@ -40,6 +40,7 @@ export type Person = {
   company?: string;
   photo?: ImageMetadata;
   org: boolean;
+  speaker?: boolean;
   telegram?: string;
   linkedin?: string;
 };
@@ -62,6 +63,7 @@ export async function allSpeakers() {
         if (!map.has(id)) map.set(id, { person, talks: [] });
         map.get(id)!.talks.push({ title: t.title, eventId: e.id, eventTitle: e.data.title, date: e.data.date });
       }
+  for (const p of people.values()) if (p.speaker && !map.has(p.id)) map.set(p.id, { person: p, talks: [] });
   return [...map.values()];
 }
 
