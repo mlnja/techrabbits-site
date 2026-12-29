@@ -413,14 +413,6 @@ function sendMail_(to, mail, key) {
   return res.getResponseCode() + ' ' + res.getContentText().slice(0, 300);
 }
 
-// Запусти вручную: пришлёт напоминание о ближайшем событии только тебе. Гостям ничего не уходит.
-function testReminder() {
-  const ev = upcoming_(new Date(), DAYS_AHEAD)[0];
-  if (!ev) throw new Error('В календаре нет будущих событий');
-  const res = sendMail_(Session.getEffectiveUser().getEmail(), reminderMail_(ev, 'tomorrow'), 'test/' + Date.now());
-  if (res !== 'ok') throw new Error(res);
-}
-
 // Запусти вручную один раз: включает ежедневную рассылку.
 function enableReminders() {
   ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === 'sendReminders').forEach((t) => ScriptApp.deleteTrigger(t));
