@@ -103,7 +103,8 @@ techrabbits.cc (GitHub Pages, статика из этой репы)
 Google Apps Script «TechRabbits RSVP API» (веб-приложение, работает от имени владельца)
    ├── читает календарь «TechRabbits» (Advanced Calendar API v3)
    ├── добавляет гостя в событие (приглашение уходит от Google)
-   └── пишет строку в таблицу «TechRabbits RSVP» (вкладка на каждое событие)
+   ├── пишет строку в таблицу «TechRabbits RSVP» (вкладка на каждое событие)
+   └── раз в день шлёт напоминания о ближайших событиях через Resend (no-reply@techrabbits.cc)
 
 rabbits.techrabbits.cc → конструктор кроликов, отдельная репа mlnja/techrabbits-rabbit-builder
 ```
@@ -121,6 +122,7 @@ rabbits.techrabbits.cc → конструктор кроликов, отдель
 - Другие админы: в настройках календаря «Предоставить доступ» → человек → «Внесение изменений в мероприятия». Доступ к таблице выдаётся отдельно через «Поделиться».
 - Скрипт: [`script.google.com/home/projects/1fyY7Xq…/edit`](https://script.google.com/home/projects/1fyY7XqTo3hQ9z3W8h8l601aKK0IIzotlk-uNqojRN_k_fEEWHdD10US-/edit). Код в нём = [`apps-script/Code.gs`](apps-script/Code.gs) этой репы, но с заполненными `CALENDAR_ID` и `SHEET_ID` (в репе плейсхолдеры). В Services подключён Calendar API v3, манифест = [`apps-script/appsscript.json`](apps-script/appsscript.json).
 - Доступы скрипта: Календарь, Таблицы, Drive (только чтобы открыть афишу-вложение по ссылке).
+- Напоминания на email: как включить и как работают, в [apps-script/README.md](apps-script/README.md#напоминания-за-день). Ключ Resend лежит в Script Properties (`RESEND_API_KEY`), домен `techrabbits.cc` подтверждён в Resend через DNS в Cloudflare.
 - Развертывание: «Веб-приложение», запуск от имени «Я» (владелец), доступ «Все». Доступы к календарю и таблице выданы владельцем один раз через OAuth.
 - Обновить скрипт: вставить новый `Code.gs` в редактор (не затирая `CALENDAR_ID` и `SHEET_ID`), сохранить, затем «Начать развертывание» → «Управление развертываниями» → карандаш → Версия «Новая версия» → «Начать развертывание». URL не меняется. Без нового развертывания сайт продолжит работать на старом коде.
 - Сайт берёт URL скрипта и ID календаря из [`src/config.ts`](src/config.ts) (`appsScriptUrl`, `calendarId`). Если сделать новое развертывание вместо новой версии, URL сменится и его надо поправить там.
