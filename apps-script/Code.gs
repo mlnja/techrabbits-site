@@ -339,7 +339,10 @@ function reminderMail_(ev, when) {
   const time = ev.start.dateTime ? ', ' + Utilities.formatDate(start, TZ, 'HH:mm') + '–' + Utilities.formatDate(new Date(ev.end.dateTime), TZ, 'HH:mm') : '';
   const place = ev.location || '';
   const map = place && 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place);
-  const cover = images_(ev).cover;
+  const img = images_(ev);
+  const cover = img.cover;
+  // афиша внизу письма; если у события одна картинка на всё, второй раз её не показываем
+  const poster = img.poster && img.poster.split('=')[0] !== cover.split('=')[0] ? img.poster : '';
   const intro = 'See you ' + when + '! You are registered for this TechRabbits event:';
   const decline = 'Plans changed? Please answer “No” in your calendar invitation, so we know how many people to expect.';
   const footer = 'You got this email because you registered at techrabbits.cc. Nobody reads replies to this address.';
@@ -362,7 +365,9 @@ function reminderMail_(ev, when) {
     (place ? '<br><b>Where:</b> ' + esc_(place) + ' (' + link(map, 'map') + ')' : '') + '</p>' +
     '<p style="margin:0 0 24px"><a href="' + SITE_URL + '" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#a7d369;color:#3c2a1e;font-weight:bold;text-decoration:none">Schedule and details</a></p>' +
     '<p style="margin:0 0 16px">' + esc_(decline) + '</p><p style="margin:0">TechRabbits</p>' +
-    '</td></tr></table>' +
+    '</td></tr>' +
+    (poster ? '<tr><td style="padding:0 28px 28px"><a href="' + esc_(poster) + '"><img src="' + esc_(poster.replace(/=w\d+$/, '=w1200')) + '" alt="Event poster" width="504" style="display:block;width:100%;height:auto;border-radius:12px"></a></td></tr>' : '') +
+    '</table>' +
     '<p style="max-width:560px;margin:16px auto 0;font:12px/1.5 Arial,sans-serif;color:#7d6b5d">' + esc_(footer) + '</p>' +
     '</td></tr></table></body></html>';
 
