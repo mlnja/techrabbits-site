@@ -282,12 +282,12 @@ function sendReminders() {
       if (date !== today && date !== tomorrow) continue;
       if (ev.start.dateTime && new Date(ev.start.dateTime) <= now) continue;
       const when = date === today ? 'today' : 'tomorrow';
-      const invited = reminderMail_(ev, when, true), notInvited = reminderMail_(ev, when, false);
+      const img = images_(ev);
       const guests = new Set((ev.attendees || []).map((a) => String(a.email).toLowerCase()));
-      for (const email of recipients_(ev)) {
+      for (const { email, name } of recipients_(ev)) {
         const key = reminderKey_(ev.id, date, email);
         if (sent.has(key)) continue;
-        const res = sendMail_(email, guests.has(email) ? invited : notInvited, key);
+        const res = sendMail_(email, reminderMail_(ev, when, name, guests.has(email), img), key);
         if (res === 'quota') { console.warn('Лимит Resend на сегодня исчерпан, остальным дошлём завтра утром'); return; }
         if (res !== 'ok') { errors.push(email + ': ' + res); continue; }
         log.appendRow([new Date(), ev.id, "'" + date, email]);
@@ -311,22 +311,31 @@ function upcoming_(now, days) {
   return (res.items || []).filter((ev) => ev.status !== 'cancelled');
 }
 
-// Email'ы с вкладки события, по колонке «Email». Из листа ожидания берём только тех, кого добавили в гости календаря.
+// [{ email, name }] с вкладки события, по колонкам «Email» и «Full name». Из листа ожидания берём только тех, кого добавили в гости календаря.
 function recipients_(ev) {
   const ss = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
   const sh = findEventSheet_(ss, ev.id);
   if (!sh) return [];
   const rows = sh.getDataRange().getValues();
   const header = rows[0].map(String);
-  const e = header.indexOf('Email'), st = header.indexOf('Status');
+  const e = header.indexOf('Email'), n = header.indexOf('Full name'), st = header.indexOf('Status');
   if (e < 0) throw new Error('На вкладке «' + sh.getName() + '» нет колонки Email');
   const answer = {}; // ответ на приглашение в календаре
   (ev.attendees || []).forEach((a) => { if (a.email) answer[a.email.toLowerCase()] = a.responseStatus; });
-  const emails = rows.slice(1)
-    .map((r) => ({ email: String(r[e]).trim().toLowerCase(), waitlist: st >= 0 && String(r[st]) === 'Waitlist' }))
-    .filter((r) => r.email && answer[r.email] !== 'declined' && (!r.waitlist || r.email in answer))
-    .map((r) => r.email);
-  return [...new Set(emails)];
+  const found = new Map(); // один адрес — одно письмо
+  rows.slice(1).forEach((r) => {
+    const email = String(r[e]).trim().toLowerCase();
+    const waitlist = st >= 0 && String(r[st]) === 'Waitlist';
+    if (!email || found.has(email) || answer[email] === 'declined' || (waitlist && !(email in answer))) return;
+    found.set(email, { email, name: n < 0 ? '' : greetingName_(r[n]) });
+  });
+  return [...found.values()];
+}
+
+// Имя для «Hi, …!» целиком, как в таблице. Вместо имени вписали email, ссылку или длинный текст — здороваемся без имени.
+function greetingName_(v) {
+  const name = String(v).replace(/\s+/g, ' ').trim();
+  return name.length > 60 || /[@/:]|\.\S/.test(name) ? '' : name;
 }
 
 function day_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
@@ -346,23 +355,23 @@ function remindersSheet_() {
 }
 
 // invited: человеку приходило приглашение из календаря. Вписанным в таблицу руками не предлагаем на него ответить.
-function reminderMail_(ev, when, invited) {
+function reminderMail_(ev, when, name, invited, img) {
   const title = ev.summary || 'TechRabbits';
   const start = new Date(ev.start.dateTime || ev.start.date + 'T12:00:00Z');
   const date = Utilities.formatDate(start, TZ, 'EEEE, MMMM d');
   const time = ev.start.dateTime ? ', ' + Utilities.formatDate(start, TZ, 'HH:mm') + '–' + Utilities.formatDate(new Date(ev.end.dateTime), TZ, 'HH:mm') : '';
   const place = ev.location || '';
   const map = place && 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place);
-  const img = images_(ev);
   const cover = img.cover;
   // афиша внизу письма; если у события одна картинка на всё, второй раз её не показываем
   const poster = img.poster && img.poster.split('=')[0] !== cover.split('=')[0] ? img.poster : '';
+  const hi = name ? 'Hi, ' + name + '!' : 'Hi!';
   const intro = 'See you ' + when + '! You are registered for this TechRabbits event:';
   const decline = invited ? 'Plans changed? Please answer “No” in your calendar invitation, so we know how many people to expect.' : '';
   const footer = 'You got this email because you registered for this event. Nobody reads replies to this address.';
   const link = (url, text) => '<a href="' + esc_(url) + '" style="color:#3c2a1e">' + esc_(text) + '</a>';
 
-  const text = ['Hi!', '', intro, '', title, 'When: ' + date + time]
+  const text = [hi, '', intro, '', title, 'When: ' + date + time]
     .concat(place ? ['Where: ' + place, 'Map: ' + map] : [])
     .concat(['', 'Schedule and details: ' + SITE_URL, ''].concat(decline ? [decline, ''] : [], ['TechRabbits', '', footer]))
     .join('\n');
@@ -373,7 +382,7 @@ function reminderMail_(ev, when, invited) {
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;font:16px/1.5 Arial,sans-serif;color:#3c2a1e">' +
     (cover ? '<tr><td><img src="' + esc_(cover) + '" alt="" width="560" style="display:block;width:100%;height:auto"></td></tr>' : '') +
     '<tr><td style="padding:28px">' +
-    '<p style="margin:0 0 16px">Hi!</p><p style="margin:0 0 16px">' + esc_(intro) + '</p>' +
+    '<p style="margin:0 0 16px">' + esc_(hi) + '</p><p style="margin:0 0 16px">' + esc_(intro) + '</p>' +
     '<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3">' + esc_(title) + '</h1>' +
     '<p style="margin:0 0 24px"><b>When:</b> ' + esc_(date + time) +
     (place ? '<br><b>Where:</b> ' + esc_(place) + ' (' + link(map, 'map') + ')' : '') + '</p>' +
