@@ -3,6 +3,7 @@
  *
  * GET  ?action=events  -> ближайшие события из Google Календаря (JSON)
  * POST {action:'rsvp', eventId, fields:{...}} -> запись в таблицу + гость в событии календаря
+ * Раз в день sendReminders -> письма гостям завтрашних событий через Resend
  *
  * Скрипт работает от имени владельца (из таблицы через Расширения → Apps Script или отдельным проектом с SHEET_ID),
  * поэтому никакие ключи на сайт не попадают. Инструкция: apps-script/README.md
@@ -253,6 +254,161 @@ function images_(ev) {
   const banner = url(byName('banner')), poster = url(byName('poster'));
   const cover = banner || poster, full = poster || banner;
   return { cover: cover ? cover + '=w1200' : '', poster: full ? full + '=w2000' : '' };
+}
+
+// ===== Напоминания за день =====
+// Раз в день, около 10 утра, триггер запускает sendReminders: письмо получают гости событий, которые начнутся завтра.
+// Кому не ушло (бесплатный лимит Resend — 100 писем в день, ошибка, поздняя регистрация), дошлётся утром в день события.
+// Кому уже отправлено, записано на вкладке «Reminders»: второй раз письмо не придёт. Если событие перенесли на другую дату, напоминание уйдёт заново.
+// Получатели — гости события в календаре, кроме отказавшихся. Лист ожидания писем не получает.
+// Ключ Resend лежит в свойствах скрипта (Project Settings → Script Properties → RESEND_API_KEY), в код его не вставлять.
+const REMINDER_FROM = 'TechRabbits <hello@techrabbits.cc>';
+const REMINDER_HOUR = 10;
+const SITE_URL = 'https://techrabbits.cc';
+const TZ = 'Asia/Jerusalem';
+
+function sendReminders() {
+  const lock = LockService.getUserLock(); // не общий с регистрацией, чтобы рассылка её не задерживала
+  if (!lock.tryLock(1000)) return;
+  try {
+    const now = new Date();
+    const today = day_(now), tomorrow = day_(new Date(now.getTime() + 864e5));
+    const log = remindersSheet_();
+    const sent = new Set(log.getDataRange().getValues().slice(1).map((r) => reminderKey_(r[1], r[2], r[3])));
+    const errors = [];
+
+    for (const ev of upcoming_(now, 3)) {
+      const date = eventDay_(ev);
+      if (date !== today && date !== tomorrow) continue;
+      if (ev.start.dateTime && new Date(ev.start.dateTime) <= now) continue;
+      const mail = reminderMail_(ev, date === today ? 'today' : 'tomorrow');
+      for (const email of guests_(ev)) {
+        const key = reminderKey_(ev.id, date, email);
+        if (sent.has(key)) continue;
+        const res = sendMail_(email, mail, key);
+        if (res === 'quota') { console.warn('Лимит Resend на сегодня исчерпан, остальным дошлём завтра утром'); return; }
+        if (res !== 'ok') { errors.push(email + ': ' + res); continue; }
+        log.appendRow([new Date(), ev.id, "'" + date, email]);
+        sent.add(key);
+      }
+    }
+    // упавший запуск Google показывает в Executions и присылает владельцу на почту
+    if (errors.length) throw new Error('Не отправлено: ' + errors.length + '\n' + errors.join('\n'));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function upcoming_(now, days) {
+  const res = Calendar.Events.list(CALENDAR_ID, {
+    timeMin: now.toISOString(),
+    timeMax: new Date(now.getTime() + days * 864e5).toISOString(),
+    singleEvents: true,
+    orderBy: 'startTime',
+  });
+  return (res.items || []).filter((ev) => ev.status !== 'cancelled');
+}
+
+function guests_(ev) {
+  const emails = (ev.attendees || [])
+    .filter((a) => a.email && !a.organizer && !a.resource && !a.self && a.responseStatus !== 'declined')
+    .map((a) => a.email.toLowerCase());
+  return [...new Set(emails)];
+}
+
+function day_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+function eventDay_(ev) { return ev.start.date || day_(new Date(ev.start.dateTime)); }
+function reminderKey_(eventId, date, email) { return [eventId, date, email].join('/'); }
+
+function remindersSheet_() {
+  const ss = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('Reminders');
+  if (!sh) {
+    sh = ss.insertSheet('Reminders', ss.getSheets().length);
+    sh.getRange('C:C').setNumberFormat('@'); // дата текстом, иначе таблица превратит её в Date
+    sh.appendRow(['Sent at', 'Event ID', 'Event date', 'Email']);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function reminderMail_(ev, when) {
+  const title = ev.summary || 'TechRabbits';
+  const start = new Date(ev.start.dateTime || ev.start.date + 'T12:00:00Z');
+  const date = Utilities.formatDate(start, TZ, 'EEEE, MMMM d');
+  const time = ev.start.dateTime ? ', ' + Utilities.formatDate(start, TZ, 'HH:mm') + '–' + Utilities.formatDate(new Date(ev.end.dateTime), TZ, 'HH:mm') : '';
+  const place = ev.location || '';
+  const map = place && 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place);
+  const cover = images_(ev).cover;
+  const intro = 'See you ' + when + '! You are registered for this TechRabbits event:';
+  const decline = 'Plans changed? Please answer “No” in your calendar invitation, so we know how many people to expect.';
+  const footer = 'You got this email because you registered at techrabbits.cc. Nobody reads replies to this address.';
+  const link = (url, text) => '<a href="' + esc_(url) + '" style="color:#3c2a1e">' + esc_(text) + '</a>';
+
+  const text = ['Hi!', '', intro, '', title, 'When: ' + date + time]
+    .concat(place ? ['Where: ' + place, 'Map: ' + map] : [])
+    .concat(['', 'Schedule and details: ' + SITE_URL, '', decline, '', 'TechRabbits', '', footer])
+    .join('\n');
+
+  const html =
+    '<!doctype html><html lang="en"><body style="margin:0;background:#faf7f5">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf7f5"><tr><td align="center" style="padding:24px 12px">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;font:16px/1.5 Arial,sans-serif;color:#3c2a1e">' +
+    (cover ? '<tr><td><img src="' + esc_(cover) + '" alt="" width="560" style="display:block;width:100%;height:auto"></td></tr>' : '') +
+    '<tr><td style="padding:28px">' +
+    '<p style="margin:0 0 16px">Hi!</p><p style="margin:0 0 16px">' + esc_(intro) + '</p>' +
+    '<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3">' + esc_(title) + '</h1>' +
+    '<p style="margin:0 0 24px"><b>When:</b> ' + esc_(date + time) +
+    (place ? '<br><b>Where:</b> ' + esc_(place) + ' (' + link(map, 'map') + ')' : '') + '</p>' +
+    '<p style="margin:0 0 24px"><a href="' + SITE_URL + '" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#a7d369;color:#3c2a1e;font-weight:bold;text-decoration:none">Schedule and details</a></p>' +
+    '<p style="margin:0 0 16px">' + esc_(decline) + '</p><p style="margin:0">TechRabbits</p>' +
+    '</td></tr></table>' +
+    '<p style="max-width:560px;margin:16px auto 0;font:12px/1.5 Arial,sans-serif;color:#7d6b5d">' + esc_(footer) + '</p>' +
+    '</td></tr></table></body></html>';
+
+  return { subject: (when === 'today' ? 'Today: ' : 'Tomorrow: ') + title, html, text };
+}
+
+function esc_(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// 'ok' | 'quota' | текст ошибки
+function sendMail_(to, mail, key) {
+  const apiKey = PropertiesService.getScriptProperties().getProperty('RESEND_API_KEY');
+  if (!apiKey) throw new Error('Нет RESEND_API_KEY в свойствах скрипта');
+  Utilities.sleep(150); // у Resend не больше 10 запросов в секунду
+  let res;
+  try {
+    res = UrlFetchApp.fetch('https://api.resend.com/emails', {
+      method: 'post',
+      contentType: 'application/json',
+      // повтор с тем же ключом в течение суток не отправит письмо второй раз
+      headers: { Authorization: 'Bearer ' + apiKey, 'Idempotency-Key': Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, key)) },
+      payload: JSON.stringify({ from: REMINDER_FROM, to: [to], subject: mail.subject, html: mail.html, text: mail.text }),
+      muteHttpExceptions: true,
+    });
+  } catch (err) { return String(err); }
+  if (res.getResponseCode() < 300) return 'ok';
+  let name = '';
+  try { name = JSON.parse(res.getContentText()).name; } catch (err) { /* не JSON */ }
+  if (name === 'invalid_idempotent_request') return 'ok'; // этому адресу письмо уже ушло раньше
+  if (name === 'daily_quota_exceeded' || name === 'monthly_quota_exceeded') return 'quota';
+  return res.getResponseCode() + ' ' + res.getContentText().slice(0, 300);
+}
+
+// Запусти вручную: пришлёт напоминание о ближайшем событии только тебе. Гостям ничего не уходит.
+function testReminder() {
+  const ev = upcoming_(new Date(), DAYS_AHEAD)[0];
+  if (!ev) throw new Error('В календаре нет будущих событий');
+  const res = sendMail_(Session.getEffectiveUser().getEmail(), reminderMail_(ev, 'tomorrow'), 'test/' + Date.now());
+  if (res !== 'ok') throw new Error(res);
+}
+
+// Запусти вручную один раз: включает ежедневную рассылку.
+function enableReminders() {
+  ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === 'sendReminders').forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('sendReminders').timeBased().everyDays(1).atHour(REMINDER_HOUR).inTimezone(TZ).create();
 }
 
 // ===== Утилиты =====
