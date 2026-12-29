@@ -262,7 +262,7 @@ function images_(ev) {
 // Кому уже отправлено, записано на вкладке «Reminders»: второй раз письмо не придёт. Если событие перенесли на другую дату, напоминание уйдёт заново.
 // Получатели — гости события в календаре, кроме отказавшихся. Лист ожидания писем не получает.
 // Ключ Resend лежит в свойствах скрипта (Project Settings → Script Properties → RESEND_API_KEY), в код его не вставлять.
-const REMINDER_FROM = 'TechRabbits <hello@techrabbits.cc>';
+const REMINDER_FROM = 'TechRabbits <no-reply@techrabbits.cc>';
 const REMINDER_HOUR = 10;
 const SITE_URL = 'https://techrabbits.cc';
 const TZ = 'Asia/Jerusalem';

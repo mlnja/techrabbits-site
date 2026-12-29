@@ -104,7 +104,7 @@ Google Apps Script «TechRabbits RSVP API» (веб-приложение, раб
    ├── читает календарь «TechRabbits» (Advanced Calendar API v3)
    ├── добавляет гостя в событие (приглашение уходит от Google)
    ├── пишет строку в таблицу «TechRabbits RSVP» (вкладка на каждое событие)
-   └── раз в день шлёт напоминания гостям завтрашних событий через Resend (hello@techrabbits.cc)
+   └── раз в день шлёт напоминания гостям завтрашних событий через Resend (no-reply@techrabbits.cc)
 
 rabbits.techrabbits.cc → конструктор кроликов, отдельная репа mlnja/techrabbits-rabbit-builder
 ```
