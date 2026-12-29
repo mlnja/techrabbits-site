@@ -3,7 +3,7 @@
  *
  * GET  ?action=events  -> ближайшие события из Google Календаря (JSON)
  * POST {action:'rsvp', eventId, fields:{...}} -> запись в таблицу + гость в событии календаря
- * Раз в день sendReminders -> письма гостям завтрашних событий через Resend
+ * Раз в день sendReminders -> письма записавшимся на завтрашние события через Resend
  *
  * Скрипт работает от имени владельца (из таблицы через Расширения → Apps Script или отдельным проектом с SHEET_ID),
  * поэтому никакие ключи на сайт не попадают. Инструкция: apps-script/README.md
@@ -257,10 +257,10 @@ function images_(ev) {
 }
 
 // ===== Напоминания за день =====
-// Раз в день, около 10 утра, триггер запускает sendReminders: письмо получают гости событий, которые начнутся завтра.
+// Раз в день, около 10 утра, триггер запускает sendReminders: письмо получают записавшиеся на события, которые начнутся завтра.
 // Кому не ушло (бесплатный лимит Resend — 100 писем в день, ошибка, поздняя регистрация), дошлётся утром в день события.
 // Кому уже отправлено, записано на вкладке «Reminders»: второй раз письмо не придёт. Если событие перенесли на другую дату, напоминание уйдёт заново.
-// Получатели — гости события в календаре, кроме отказавшихся. Лист ожидания писем не получает.
+// Получатели — все с вкладки события в таблице, кроме листа ожидания и тех, кто ответил «Нет» на приглашение в календаре.
 // Ключ Resend лежит в свойствах скрипта (Project Settings → Script Properties → RESEND_API_KEY), в код его не вставлять.
 const REMINDER_FROM = 'TechRabbits <no-reply@techrabbits.cc>';
 const REMINDER_HOUR = 10;
@@ -282,7 +282,7 @@ function sendReminders() {
       if (date !== today && date !== tomorrow) continue;
       if (ev.start.dateTime && new Date(ev.start.dateTime) <= now) continue;
       const mail = reminderMail_(ev, date === today ? 'today' : 'tomorrow');
-      for (const email of guests_(ev)) {
+      for (const email of recipients_(ev)) {
         const key = reminderKey_(ev.id, date, email);
         if (sent.has(key)) continue;
         const res = sendMail_(email, mail, key);
@@ -309,10 +309,21 @@ function upcoming_(now, days) {
   return (res.items || []).filter((ev) => ev.status !== 'cancelled');
 }
 
-function guests_(ev) {
-  const emails = (ev.attendees || [])
-    .filter((a) => a.email && !a.organizer && !a.resource && !a.self && a.responseStatus !== 'declined')
-    .map((a) => a.email.toLowerCase());
+// Email'ы с вкладки события, по колонке «Email». Из листа ожидания берём только тех, кого добавили в гости календаря.
+function recipients_(ev) {
+  const ss = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  const sh = findEventSheet_(ss, ev.id);
+  if (!sh) return [];
+  const rows = sh.getDataRange().getValues();
+  const header = rows[0].map(String);
+  const e = header.indexOf('Email'), st = header.indexOf('Status');
+  if (e < 0) throw new Error('На вкладке «' + sh.getName() + '» нет колонки Email');
+  const answer = {}; // ответ на приглашение в календаре
+  (ev.attendees || []).forEach((a) => { if (a.email) answer[a.email.toLowerCase()] = a.responseStatus; });
+  const emails = rows.slice(1)
+    .map((r) => ({ email: String(r[e]).trim().toLowerCase(), waitlist: st >= 0 && String(r[st]) === 'Waitlist' }))
+    .filter((r) => r.email && answer[r.email] !== 'declined' && (!r.waitlist || r.email in answer))
+    .map((r) => r.email);
   return [...new Set(emails)];
 }
 
