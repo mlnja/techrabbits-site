@@ -13,14 +13,17 @@ const CALENDAR_ID = 'PASTE_CALENDAR_ID@group.calendar.google.com';
 const SHEET_ID = '';                // ID Google Таблицы (из её адреса). Пусто — если скрипт создан из самой таблицы
 const DAYS_AHEAD = 180;             // насколько вперёд показывать события
 const SEND_INVITES = true;          // слать гостю приглашение из календаря на email
-const HIDE_TAGS = ['#hide', '#скрыть']; // событие с таким словом в описании не показывается на сайте
-const CLOSED_TAGS = ['#closed', '#закрыто'];      // запись закрыта заранее (событие на сайте остаётся)
-const WAITLIST_TAGS = ['#waitlist', '#вейтлист']; // запись только в лист ожидания: строка в таблице со Status = Waitlist, без приглашения
-// После начала события запись закрывается сама.
-// Служебные строки в описании события (на сайте не показываются):
-//   «Capacity: 120» (или «Мест: 120») — лимит регистраций
-//   «Type: picnic»  (или «Тип: пикник») — тип: meetup, collab, pub, concert, picnic. Без неё тип угадывается по названию.
-// События и приглашения пишем на английском, сайт на русском.
+// Настройки события: шапка в начале описания в календаре, как в YAML, отделяется строкой ---
+//
+//   type: collab              meetup | collab | pub | concert | picnic (без неё тип угадывается по названию)
+//   capacity: 120             лимит регистраций
+//   registration: waitlist    open (по умолчанию) | closed | waitlist
+//   hidden: yes               не показывать событие на сайте
+//   ---
+//   Описание события (Markdown).
+//
+// Шапка необязательна. После начала события запись закрывается сама.
+// waitlist: человек попадает в таблицу со Status = Waitlist, в гости календаря не добавляется.
 
 // ===== HTTP =====
 function doGet(e) {
@@ -63,9 +66,9 @@ function listEvents_() {
   });
 
   const events = (res.items || [])
-    .filter((ev) => ev.status !== 'cancelled' && ev.visibility !== 'private' && !hidden_(ev.description))
-    .map((ev) => {
-      const d = parseDescription_(ev.description);
+    .map((ev) => ({ ev, d: parseDescription_(ev.description) }))
+    .filter(({ ev, d }) => ev.status !== 'cancelled' && ev.visibility !== 'private' && !d.hidden)
+    .map(({ ev, d }) => {
       return {
         id: ev.id,
         type: d.type,
@@ -104,18 +107,24 @@ function parseDescription_(html) {
     .replace(/<li[^>]*>/gi, '\n- ').replace(/<\/(li|ul|ol)>/gi, '\n')
     .replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
-  let capacity = null;
-  let type = '';
-  const closed = hasTag_(text, CLOSED_TAGS), waitlist = hasTag_(text, WAITLIST_TAGS);
-  text = stripTags_(text, CLOSED_TAGS.concat(WAITLIST_TAGS));
-  text = text.split('\n').filter((line) => {
-    const m = line.match(/^\s*(мест|capacity|seats)\s*:\s*(\d+)/i);
-    if (m) { capacity = Number(m[2]); return false; }
-    const t = line.match(/^\s*(тип|type)\s*:\s*(.+)$/i);
-    if (t) { type = t[2].trim().toLowerCase(); return false; }
-    return !hidden_(line);
-  }).join('\n').trim();
-  return { text, capacity, type, closed, waitlist };
+  // шапка key: value до строки ---
+  const meta = {};
+  const lines = text.replace(/^\s+/, '').split('\n');
+  const sep = lines.findIndex((l) => /^\s*-{3,}\s*$/.test(l));
+  if (sep > 0 && lines.slice(0, sep).every((l) => !l.trim() || /^\s*\w+\s*:/.test(l))) {
+    lines.slice(0, sep).forEach((l) => {
+      const m = l.match(/^\s*(\w+)\s*:\s*(.*?)\s*$/);
+      if (m) meta[m[1].toLowerCase()] = m[2].toLowerCase();
+    });
+    text = lines.slice(sep + 1).join('\n');
+  }
+  text = text.trim();
+  const capacity = Number(meta.capacity) || null;
+  const type = meta.type || '';
+  const closed = meta.registration === 'closed';
+  const waitlist = meta.registration === 'waitlist';
+  const hidden = /^(yes|true|1)$/.test(meta.hidden || '');
+  return { text, capacity, type, closed, waitlist, hidden };
 }
 
 function countGoing_(ev) {
@@ -235,9 +244,6 @@ function posterOf_(ev) {
 }
 
 // ===== Утилиты =====
-function hasTag_(text, tags) { const t = String(text || '').toLowerCase(); return tags.some((tag) => new RegExp(tag + '(?![\\wа-яё])', 'i').test(t)); }
-function stripTags_(text, tags) { return tags.reduce((t, tag) => t.replace(new RegExp('[ \\t]*' + tag + '(?![\\wа-яё])', 'gi'), ''), text); }
-function hidden_(text) { const t = String(text || '').toLowerCase(); return HIDE_TAGS.some((tag) => t.includes(tag)); }
 function clean_(v, max) { return String(v == null ? '' : v).trim().slice(0, max); }
 function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
 

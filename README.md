@@ -115,7 +115,7 @@ rabbits.techrabbits.cc → конструктор кроликов, отдель
 | Календарь | TechRabbits | `bc3b6c3e839f010100bad2418e91f778c757682faf907ef33c29845e18d75b2f@group.calendar.google.com` |
 | Таблица регистраций | TechRabbits RSVP | `1Pv7KpxoyQQYkDn5bX_crdE_cJKpSGoC9d8vPqChptLI` (приватная) |
 | Apps Script проект | TechRabbits RSVP API | `1fyY7XqTo3hQ9z3W8h8l601aKK0IIzotlk-uNqojRN_k_fEEWHdD10US-` (отдельный проект, не привязан к таблице) |
-| Веб-приложение | развертывание «v1», сейчас версия 7 | `https://script.google.com/macros/s/AKfycbwxBcuhFHqhiR_hbfXi1hKMHeKIS9qg7XrqTser1y5aR89M1wewRWFpJxjUUq5jwQ88/exec` |
+| Веб-приложение | развертывание «v1», сейчас версия 8 | `https://script.google.com/macros/s/AKfycbwxBcuhFHqhiR_hbfXi1hKMHeKIS9qg7XrqTser1y5aR89M1wewRWFpJxjUUq5jwQ88/exec` |
 
 - Календарь публичный, «Показывать подробности мероприятий»: сайт и подписка видят события, но не гостей (в публичном ICS нет списка участников).
 - Другие админы: в настройках календаря «Предоставить доступ» → человек → «Внесение изменений в мероприятия». Доступ к таблице выдаётся отдельно через «Поделиться».
@@ -128,7 +128,7 @@ rabbits.techrabbits.cc → конструктор кроликов, отдель
 ### Языки
 
 - Сайт на русском.
-- События в календаре, приглашения и таблица регистраций на английском: название и описание события пишем по-английски, служебные строки `Type: picnic`, `Capacity: 120`, `#hide`, `#closed`, `#waitlist` (см. apps-script/README.md). Колонки таблицы задаются полем `sheet` в `RSVP_FIELDS`.
+- События в календаре, приглашения и таблица регистраций на английском: название и описание события пишем по-английски, настройки (type, capacity, registration, hidden) шапкой в начале описания до строки `---` (см. apps-script/README.md). Колонки таблицы задаются полем `sheet` в `RSVP_FIELDS`.
 - Язык самого письма-приглашения (кнопки «Yes/No», «Going?») Google выбирает по настройкам аккаунта получателя, повлиять на это нельзя. Текст события в письме будет таким, как записан в календаре.
 
 ### Сайт
