@@ -237,16 +237,18 @@ function uniqueName_(ss, name) {
 // Есть только одно из двух — оно и обложка, и афиша. Остальные вложения сайт не трогает.
 // Файлы автоматически открываются «по ссылке на просмотр».
 function images_(ev) {
-  const byName = (name) => (ev.attachments || []).find((a) => a.fileId && String(a.title || '').toLowerCase().replace(/\.[^.]*$/, '') === name);
+  const idOf = (a) => a.fileId || (String(a.fileUrl || '').match(/\/d\/([\w-]+)/) || [])[1] || '';
+  const byName = (name) => (ev.attachments || []).find((a) => idOf(a) && String(a.title || '').toLowerCase().replace(/\.[^.]*$/, '') === name);
   const url = (att) => {
     if (!att) return '';
+    const id = idOf(att);
     try {
-      const f = DriveApp.getFileById(att.fileId);
+      const f = DriveApp.getFileById(id);
       if (f.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK && f.getSharingAccess() !== DriveApp.Access.ANYONE) {
         f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       }
-    } catch (err) { console.warn('image ' + att.fileId + ': ' + err); return ''; }
-    return 'https://lh3.googleusercontent.com/d/' + att.fileId;
+    } catch (err) { console.warn('image ' + id + ': ' + err); return ''; }
+    return 'https://lh3.googleusercontent.com/d/' + id;
   };
   const banner = url(byName('banner')), poster = url(byName('poster'));
   const cover = banner || poster, full = poster || banner;
