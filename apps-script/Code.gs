@@ -78,8 +78,8 @@ function listEvents_() {
         end: ev.end.dateTime || ev.end.date,
         location: ev.location || '',
         description: d.text,
-        cover: img.cover,   // обложка (1-е вложение)
-        poster: img.poster, // полная афиша (2-е вложение, иначе обложка)
+        cover: img.cover,   // обложка (banner.*)
+        poster: img.poster, // полная афиша (poster.*)
         capacity: d.capacity,
         going: countGoing_(ev),
         rsvp: rsvpMode_(ev, d), // open | closed | waitlist | started
@@ -231,13 +231,15 @@ function uniqueName_(ss, name) {
 }
 
 // ===== Картинки =====
-// Вложения события в календаре (картинки или PDF), по порядку:
-//   1-е — обложка: полоса сверху карточки на сайте и в окне регистрации (лучше широкая, ~2.5:1);
-//   2-е — полная афиша: открывается по клику на обложку. Нет второго — открывается обложка.
-// Остальные вложения сайт не трогает. Файлы автоматически открываются «по ссылке на просмотр».
+// Вложения события в календаре, по имени файла (расширение любое: banner.jpg, poster.png, poster.pdf):
+//   banner — обложка: полоса сверху карточки на сайте и в окне регистрации (лучше широкая, ~2.5:1);
+//   poster — полная афиша: открывается по клику на обложку.
+// Есть только одно из двух — оно и обложка, и афиша. Остальные вложения сайт не трогает.
+// Файлы автоматически открываются «по ссылке на просмотр».
 function images_(ev) {
-  const list = (ev.attachments || []).filter((a) => a.fileId && /^(image\/|application\/pdf)/.test(a.mimeType || '')).slice(0, 2);
-  const urls = list.map((att) => {
+  const byName = (name) => (ev.attachments || []).find((a) => a.fileId && String(a.title || '').toLowerCase().replace(/\.[^.]*$/, '') === name);
+  const url = (att) => {
+    if (!att) return '';
     try {
       const f = DriveApp.getFileById(att.fileId);
       if (f.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK && f.getSharingAccess() !== DriveApp.Access.ANYONE) {
@@ -245,8 +247,10 @@ function images_(ev) {
       }
     } catch (err) { console.warn('image ' + att.fileId + ': ' + err); return ''; }
     return 'https://lh3.googleusercontent.com/d/' + att.fileId;
-  }).filter(Boolean);
-  return { cover: urls[0] ? urls[0] + '=w1200' : '', poster: (urls[1] || urls[0]) ? (urls[1] || urls[0]) + '=w2000' : '' };
+  };
+  const banner = url(byName('banner')), poster = url(byName('poster'));
+  const cover = banner || poster, full = poster || banner;
+  return { cover: cover ? cover + '=w1200' : '', poster: full ? full + '=w2000' : '' };
 }
 
 // ===== Утилиты =====
