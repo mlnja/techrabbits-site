@@ -257,13 +257,16 @@ function images_(ev) {
 }
 
 // ===== Напоминания за день =====
-// Раз в день, около 10 утра, триггер запускает sendReminders: письмо получают записавшиеся на события, которые начнутся завтра.
-// Кому не ушло (бесплатный лимит Resend — 100 писем в день, ошибка, поздняя регистрация), дошлётся утром в день события.
+// Раз в день, около 10 утра, триггер запускает sendReminders. Он проходит по всем событиям календаря:
+//   за день — письмо всем записавшимся;
+//   за два дня — только если записалось больше DAILY_LIMIT: лишним письмо уходит заранее, остальным за день;
+//   в день события — тем, кому не ушло раньше (лимит Resend, ошибка, поздняя регистрация).
 // Кому уже отправлено, записано на вкладке «Reminders»: второй раз письмо не придёт. Если событие перенесли на другую дату, напоминание уйдёт заново.
 // Получатели — все с вкладки события в таблице, кроме листа ожидания и тех, кто ответил «Нет» на приглашение в календаре.
 // Ключ Resend лежит в свойствах скрипта (Project Settings → Script Properties → RESEND_API_KEY), в код его не вставлять.
 const REMINDER_FROM = 'TechRabbits <no-reply@techrabbits.cc>';
 const REMINDER_HOUR = 10;
+const DAILY_LIMIT = 90; // бесплатно Resend отправляет 100 писем в день, 10 оставляем про запас
 const SITE_URL = 'https://techrabbits.cc';
 const TZ = 'Asia/Jerusalem';
 
@@ -272,26 +275,27 @@ function sendReminders() {
   if (!lock.tryLock(1000)) return;
   try {
     const now = new Date();
-    const today = day_(now), tomorrow = day_(new Date(now.getTime() + 864e5));
+    const days = [0, 1, 2].map((n) => day_(new Date(now.getTime() + n * 864e5))); // сегодня, завтра, послезавтра
     const log = remindersSheet_();
     const sent = new Set(log.getDataRange().getValues().slice(1).map((r) => reminderKey_(r[1], r[2], r[3])));
     const errors = [];
 
-    for (const ev of upcoming_(now, 3)) {
+    for (const ev of upcoming_(now, 4)) {
       const date = eventDay_(ev);
-      if (date !== today && date !== tomorrow) continue;
+      const daysLeft = days.indexOf(date);
+      if (daysLeft < 0) continue;
       if (ev.start.dateTime && new Date(ev.start.dateTime) <= now) continue;
-      const when = date === today ? 'today' : 'tomorrow';
+      let people = recipients_(ev).filter((p) => !sent.has(reminderKey_(ev.id, date, p.email)));
+      if (daysLeft === 2) people = people.slice(0, Math.max(0, people.length - DAILY_LIMIT));
+      if (!people.length) continue;
       const img = images_(ev);
       const guests = new Set((ev.attendees || []).map((a) => String(a.email).toLowerCase()));
-      for (const { email, name } of recipients_(ev)) {
+      for (const { email, name } of people) {
         const key = reminderKey_(ev.id, date, email);
-        if (sent.has(key)) continue;
-        const res = sendMail_(email, reminderMail_(ev, when, name, guests.has(email), img), key);
-        if (res === 'quota') { console.warn('Лимит Resend на сегодня исчерпан, остальным дошлём завтра утром'); return; }
+        const res = sendMail_(email, reminderMail_(ev, daysLeft, name, guests.has(email), img), key);
+        if (res === 'quota') { console.warn('Лимит Resend на сегодня исчерпан, остальным дошлём завтра'); return; }
         if (res !== 'ok') { errors.push(email + ': ' + res); continue; }
         log.appendRow([new Date(), ev.id, "'" + date, email]);
-        sent.add(key);
       }
     }
     // упавший запуск Google показывает в Executions и присылает владельцу на почту
@@ -349,7 +353,7 @@ function remindersSheet_() {
 }
 
 // invited: человеку приходило приглашение из календаря. Вписанным в таблицу руками не предлагаем на него ответить.
-function reminderMail_(ev, when, name, invited, img) {
+function reminderMail_(ev, daysLeft, name, invited, img) {
   const title = ev.summary || 'TechRabbits';
   const start = new Date(ev.start.dateTime || ev.start.date + 'T12:00:00Z');
   const date = Utilities.formatDate(start, TZ, 'EEEE, MMMM d');
@@ -360,7 +364,7 @@ function reminderMail_(ev, when, name, invited, img) {
   // афиша внизу письма; если у события одна картинка на всё, второй раз её не показываем
   const poster = img.poster && img.poster.split('=')[0] !== cover.split('=')[0] ? img.poster : '';
   const hi = name ? 'Hi, ' + name + '!' : 'Hi!';
-  const intro = 'See you ' + when + '! You are registered for this TechRabbits event:';
+  const intro = 'See you ' + ['today', 'tomorrow', 'in two days'][daysLeft] + '! You are registered for this TechRabbits event:';
   const decline = invited ? 'Plans changed? Please answer “No” in your calendar invitation, so we know how many people to expect.' : '';
   const footer = 'You got this email because you registered for this event. Nobody reads replies to this address.';
   const link = (url, text) => '<a href="' + esc_(url) + '" style="color:#3c2a1e">' + esc_(text) + '</a>';
@@ -388,7 +392,7 @@ function reminderMail_(ev, when, name, invited, img) {
     '<p style="max-width:560px;margin:16px auto 0;font:12px/1.5 Arial,sans-serif;color:#7d6b5d">' + esc_(footer) + '</p>' +
     '</td></tr></table></body></html>';
 
-  return { subject: (when === 'today' ? 'Today: ' : 'Tomorrow: ') + title, html, text };
+  return { subject: ['Today', 'Tomorrow', 'In two days'][daysLeft] + ': ' + title, html, text };
 }
 
 function esc_(s) {
