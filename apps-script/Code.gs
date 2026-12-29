@@ -281,11 +281,13 @@ function sendReminders() {
       const date = eventDay_(ev);
       if (date !== today && date !== tomorrow) continue;
       if (ev.start.dateTime && new Date(ev.start.dateTime) <= now) continue;
-      const mail = reminderMail_(ev, date === today ? 'today' : 'tomorrow');
+      const when = date === today ? 'today' : 'tomorrow';
+      const invited = reminderMail_(ev, when, true), notInvited = reminderMail_(ev, when, false);
+      const guests = new Set((ev.attendees || []).map((a) => String(a.email).toLowerCase()));
       for (const email of recipients_(ev)) {
         const key = reminderKey_(ev.id, date, email);
         if (sent.has(key)) continue;
-        const res = sendMail_(email, mail, key);
+        const res = sendMail_(email, guests.has(email) ? invited : notInvited, key);
         if (res === 'quota') { console.warn('Лимит Resend на сегодня исчерпан, остальным дошлём завтра утром'); return; }
         if (res !== 'ok') { errors.push(email + ': ' + res); continue; }
         log.appendRow([new Date(), ev.id, "'" + date, email]);
@@ -343,7 +345,8 @@ function remindersSheet_() {
   return sh;
 }
 
-function reminderMail_(ev, when) {
+// invited: человеку приходило приглашение из календаря. Вписанным в таблицу руками не предлагаем на него ответить.
+function reminderMail_(ev, when, invited) {
   const title = ev.summary || 'TechRabbits';
   const start = new Date(ev.start.dateTime || ev.start.date + 'T12:00:00Z');
   const date = Utilities.formatDate(start, TZ, 'EEEE, MMMM d');
@@ -355,13 +358,13 @@ function reminderMail_(ev, when) {
   // афиша внизу письма; если у события одна картинка на всё, второй раз её не показываем
   const poster = img.poster && img.poster.split('=')[0] !== cover.split('=')[0] ? img.poster : '';
   const intro = 'See you ' + when + '! You are registered for this TechRabbits event:';
-  const decline = 'Plans changed? Please answer “No” in your calendar invitation, so we know how many people to expect.';
-  const footer = 'You got this email because you registered at techrabbits.cc. Nobody reads replies to this address.';
+  const decline = invited ? 'Plans changed? Please answer “No” in your calendar invitation, so we know how many people to expect.' : '';
+  const footer = 'You got this email because you registered for this event. Nobody reads replies to this address.';
   const link = (url, text) => '<a href="' + esc_(url) + '" style="color:#3c2a1e">' + esc_(text) + '</a>';
 
   const text = ['Hi!', '', intro, '', title, 'When: ' + date + time]
     .concat(place ? ['Where: ' + place, 'Map: ' + map] : [])
-    .concat(['', 'Schedule and details: ' + SITE_URL, '', decline, '', 'TechRabbits', '', footer])
+    .concat(['', 'Schedule and details: ' + SITE_URL, ''].concat(decline ? [decline, ''] : [], ['TechRabbits', '', footer]))
     .join('\n');
 
   const html =
@@ -375,7 +378,7 @@ function reminderMail_(ev, when) {
     '<p style="margin:0 0 24px"><b>When:</b> ' + esc_(date + time) +
     (place ? '<br><b>Where:</b> ' + esc_(place) + ' (' + link(map, 'map') + ')' : '') + '</p>' +
     '<p style="margin:0 0 24px"><a href="' + SITE_URL + '" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#a7d369;color:#3c2a1e;font-weight:bold;text-decoration:none">Schedule and details</a></p>' +
-    '<p style="margin:0 0 16px">' + esc_(decline) + '</p><p style="margin:0">TechRabbits</p>' +
+    (decline ? '<p style="margin:0 0 16px">' + esc_(decline) + '</p>' : '') + '<p style="margin:0">TechRabbits</p>' +
     '</td></tr>' +
     (poster ? '<tr><td style="padding:0 28px 28px"><a href="' + esc_(poster) + '"><img src="' + esc_(poster.replace(/=w\d+$/, '=w1200')) + '" alt="Event poster" width="504" style="display:block;width:100%;height:auto;border-radius:12px"></a></td></tr>' : '') +
     '</table>' +
