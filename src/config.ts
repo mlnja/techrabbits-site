@@ -22,7 +22,7 @@ export const SITE = {
   members: '12 000+',
 };
 
-// Типы событий. key пишется в index.md (type: picnic) и в описании события календаря (строка «Type: picnic»).
+// Типы событий. key пишется в index.md (type: picnic) и в шапке описания события календаря (type: picnic).
 // match — слова, по которым тип узнаётся в календаре. Первый тип используется по умолчанию.
 export const EVENT_TYPES = [
   { key: 'meetup', label: { en: 'Meetup', ru: 'Митап' }, plural: { en: 'Meetups', ru: 'Митапы' }, match: ['митап', 'meetup'], color: 'hsl(318 78% 78%)', image: '/rabbits/speaker.jpg',

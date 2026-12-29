@@ -70,7 +70,7 @@ const calSub = SITE.calendarId
   const U = DICT[lang].upcoming;
   const LOC = lang === 'ru' ? 'ru-RU' : 'en-GB';
 
-  type Ev = { id: string; type?: string; poster?: string; title: string; start: string; end: string; location?: string; description?: string; going?: number; capacity?: number; rsvp?: 'open' | 'closed' | 'waitlist' | 'started' };
+  type Ev = { id: string; type?: string; cover?: string; poster?: string; title: string; start: string; end: string; location?: string; description?: string; going?: number; capacity?: number; rsvp?: 'open' | 'closed' | 'waitlist' | 'started' };
 
   const TZ = 'Asia/Jerusalem';
   const $ = (id: string) => document.getElementById(id)!;
@@ -115,7 +115,7 @@ const calSub = SITE.calendarId
     pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   };
 
-  // тип: из поля type (строка «Type: …» в описании) или по словам в названии
+  // тип: из поля type (шапка описания в календаре) или по словам в названии
   const typeFor = (e: Ev) => {
     const hay = `${e.type || ''} ${e.type ? '' : e.title}`.toLowerCase();
     return EVENT_TYPES.find((t) => t.key === e.type || t.match.some((w) => hay.includes(w))) ?? EVENT_TYPES[0];
@@ -150,8 +150,9 @@ const calSub = SITE.calendarId
       const shut = mode === 'closed' || mode === 'started';
       const pct = e.capacity ? Math.min(100, Math.round(((e.going || 0) / e.capacity) * 100)) : 0;
       const ty = typeFor(e);
-      return `<article class="event${isFull || shut ? ' full' : ''}${e.poster ? ' has-cover' : ''}" style="--tc:${ty.color}">
-        ${e.poster ? `<a class="cover" href="${esc(e.poster.replace(/=w\d+$/, '=w2000'))}" target="_blank" rel="noopener" aria-label="${U.posterAria}${esc(e.title)}"><img class="bg" src="${esc(e.poster)}" alt="" aria-hidden="true"><img class="fg" src="${esc(e.poster)}" alt="" loading="lazy"></a>` : ''}
+      const cover = e.cover || e.poster || '';
+      return `<article class="event${isFull || shut ? ' full' : ''}${cover ? ' has-cover' : ''}" style="--tc:${ty.color}">
+        ${cover ? `<a class="cover" href="${esc(e.poster || cover)}" target="_blank" rel="noopener" aria-label="${U.posterAria}${esc(e.title)}"><img class="bg" src="${esc(cover)}" alt="" aria-hidden="true"><img class="fg" src="${esc(cover)}" alt="" loading="lazy"></a>` : ''}
         <div class="date"><b>${day(s)}</b><span>${mon(s)}</span></div>
         <div>
           <span class="tpill">${ty.label[lang]}</span>
@@ -179,7 +180,8 @@ const calSub = SITE.calendarId
       const s = new Date(current.start);
       $('rsvp-title').textContent = current.title;
       const pimg = $('rsvp-poster') as HTMLImageElement;
-      if (current.poster) { pimg.src = current.poster; pimg.hidden = false; } else { pimg.removeAttribute('src'); pimg.hidden = true; }
+      const cov = current.cover || current.poster;
+      if (cov) { pimg.src = cov; pimg.hidden = false; } else { pimg.removeAttribute('src'); pimg.hidden = true; }
       $('rsvp-when').textContent = `${full(s)}, ${time(s)}${current.location ? ' · ' + current.location : ''}`;
       const wl = modeOf(current) === 'waitlist';
       $('rsvp-eyebrow').textContent = wl ? U.waitlist : U.reg;
