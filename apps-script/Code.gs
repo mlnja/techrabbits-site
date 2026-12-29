@@ -327,15 +327,9 @@ function recipients_(ev) {
     const email = String(r[e]).trim().toLowerCase();
     const waitlist = st >= 0 && String(r[st]) === 'Waitlist';
     if (!email || found.has(email) || answer[email] === 'declined' || (waitlist && !(email in answer))) return;
-    found.set(email, { email, name: n < 0 ? '' : greetingName_(r[n]) });
+    found.set(email, { email, name: n < 0 ? '' : String(r[n]).trim() });
   });
   return [...found.values()];
-}
-
-// Имя для «Hi, …!» целиком, как в таблице. Вместо имени вписали email, ссылку или длинный текст — здороваемся без имени.
-function greetingName_(v) {
-  const name = String(v).replace(/\s+/g, ' ').trim();
-  return name.length > 60 || /[@/:]|\.\S/.test(name) ? '' : name;
 }
 
 function day_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
