@@ -265,7 +265,6 @@ function images_(ev) {
 // Получатели — все с вкладки события в таблице, кроме листа ожидания и тех, кто ответил «Нет» на приглашение в календаре.
 // Ключ Resend лежит в свойствах скрипта (Project Settings → Script Properties → RESEND_API_KEY), в код его не вставлять.
 const REMINDER_FROM = 'TechRabbits <no-reply@techrabbits.cc>';
-const REMINDER_HOUR = 10;
 const DAILY_LIMIT = 90; // бесплатно Resend отправляет 100 писем в день, 10 оставляем про запас
 const SITE_URL = 'https://techrabbits.cc';
 const TZ = 'Asia/Jerusalem';
@@ -421,12 +420,6 @@ function sendMail_(to, mail, key) {
   if (name === 'invalid_idempotent_request') return 'ok'; // этому адресу письмо уже ушло раньше
   if (name === 'daily_quota_exceeded' || name === 'monthly_quota_exceeded') return 'quota';
   return res.getResponseCode() + ' ' + res.getContentText().slice(0, 300);
-}
-
-// Запусти вручную один раз: включает ежедневную рассылку.
-function enableReminders() {
-  ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === 'sendReminders').forEach((t) => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('sendReminders').timeBased().everyDays(1).atHour(REMINDER_HOUR).inTimezone(TZ).create();
 }
 
 // ===== Утилиты =====
