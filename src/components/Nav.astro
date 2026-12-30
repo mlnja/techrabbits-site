@@ -24,7 +24,10 @@ const hasTeam = (await organizers()).length > 0;
       <a href={href('en', base)} hreflang="en" lang="en" data-lang="en" aria-current={lang === 'en' ? 'true' : undefined} title="English">EN</a>
       <a href={href('ru', base)} hreflang="ru" lang="ru" data-lang="ru" aria-current={lang === 'ru' ? 'true' : undefined} title="Русский">RU</a>
     </div>
-    <a class="btn gold sm tg" href={SITE.telegram} target="_blank" rel="noopener" aria-label="Telegram"><Icon name="tg" /><span>Telegram</span></a>
+    <div class="social">
+      <a class="btn gold sm" href={SITE.telegram} target="_blank" rel="noopener" aria-label="Telegram" title="Telegram"><Icon name="tg" /></a>
+      <a class="btn gold sm" href={SITE.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><Icon name="in" /></a>
+    </div>
   </div>
 </header>
 <script is:inline>
