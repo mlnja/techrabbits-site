@@ -28,7 +28,8 @@ const words = H.words;
         <p class="lead">{H.lead}</p>
         <div class="ctas">
           <a class="btn gold" href="#events"><Icon name="cal" />{H.ctaEvents}</a>
-          <a class="btn ghost" href={SITE.telegram} target="_blank" rel="noopener"><Icon name="tg" />{H.ctaTg}</a>
+          <a class="btn ghost" href={SITE.telegram} target="_blank" rel="noopener"><Icon name="tg" />Telegram</a>
+          <a class="btn ghost" href={SITE.linkedin} target="_blank" rel="noopener"><Icon name="in" />LinkedIn</a>
         </div>
         <ul class="stats">
           {events.length > 0 && <li><b>{events.length}</b><span>{H.stats.events}</span></li>}

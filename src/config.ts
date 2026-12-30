@@ -5,6 +5,8 @@ export const SITE = {
 
   // Ссылка на Telegram-сообщество
   telegram: 'https://t.me/techrabbits',
+  // Группа сообщества в LinkedIn
+  linkedin: 'https://www.linkedin.com/groups/42845507/',
   // Куда писать, если хочешь выступить или дать площадку
   contact: 'https://t.me/techrabbits',
   // Конструктор кролика

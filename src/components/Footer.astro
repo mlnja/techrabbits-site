@@ -15,6 +15,7 @@ const hasPhotos = (await allPhotos()).length > 0;
       {hasPhotos && <a href={href(lang, '/photos/')}>{L.nav.photos}</a>}
       <a href={SITE.builder}>{L.footer.builder}</a>
       <a href={SITE.telegram} target="_blank" rel="noopener">Telegram</a>
+      <a href={SITE.linkedin} target="_blank" rel="noopener">LinkedIn</a>
       <a href={SITE.contact} target="_blank" rel="noopener">{L.footer.contact}</a>
     </nav>
   </div>
